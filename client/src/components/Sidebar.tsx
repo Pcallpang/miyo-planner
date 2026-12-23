@@ -32,7 +32,6 @@ const ITEM_DEFS: Record<SidebarItemId, { label: string; icon: typeof LayoutDashb
   memo: { label: '간단 메모', icon: NotebookPen },
   school: { label: '급식 · 학사일정', icon: School },
   timetable: { label: '오늘의 시간표', icon: Table },
-  procurement: { label: '품의서 작성', icon: FileSpreadsheet },
 };
 
 interface Props {
@@ -188,7 +187,8 @@ export default function Sidebar({
             </li>
             {installedTools.map((tool) => {
               const isSeating = tool.kind === 'builtin-seating';
-              const active = view === 'tool' && activeToolId === tool.id;
+              const isProcurement = tool.kind === 'builtin-procurement';
+              const active = isProcurement ? view === 'procurement' : view === 'tool' && activeToolId === tool.id;
               return (
                 <li key={tool.id}>
                   <button
@@ -202,6 +202,8 @@ export default function Sidebar({
                     <span className="w-4 shrink-0" />
                     {isSeating ? (
                       <Armchair size={16} className="shrink-0 text-slate-400" />
+                    ) : isProcurement ? (
+                      <FileSpreadsheet size={16} className={`shrink-0 ${active ? 'text-mint-500' : 'text-slate-400'}`} />
                     ) : (
                       <Puzzle size={16} className={`shrink-0 ${active ? 'text-mint-500' : 'text-slate-400'}`} />
                     )}

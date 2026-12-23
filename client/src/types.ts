@@ -332,7 +332,7 @@ export interface FeatureRequest {
 
 
 export type ToolCategory = '수업' | '담임' | '행정' | '생활';
-export type ToolKind = 'html' | 'builtin-seating';
+export type ToolKind = 'html' | 'builtin-seating' | 'builtin-procurement';
 export type ToolStatus = 'draft' | 'pending' | 'approved' | 'rejected';
 
 /** "함께 만드는 도구함"의 도구 요약 카드 */

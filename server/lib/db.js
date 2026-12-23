@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import pg from 'pg';
-import { BUILTIN_SEATING_ID, OFFICIAL_TOOLS } from './communityTools.js';
+import { DEFAULT_INSTALLED_TOOL_IDS, OFFICIAL_TOOLS } from './communityTools.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -199,7 +199,7 @@ export async function deleteMessengerAlert(id, userId) {
   return rowCount;
 }
 
-/** 공식 기본 도구(스마트 자리배치)를 멱등하게 등록·갱신한다. */
+/** 공식 기본 도구(스마트 자리배치, 품의서 작성)를 멱등하게 등록·갱신한다. */
 export async function seedOfficialTools() {
   for (const t of OFFICIAL_TOOLS) {
     await pool.query(
@@ -224,15 +224,15 @@ export async function seedOfficialTools() {
 // ── 함께 만드는 도구함 (커뮤니티 미니도구) ──────────────────────────
 
 /**
- * 도구함 목록 조회. 기존 사용자도 스마트 자리배치가 갑자기 사라지지 않도록
+ * 도구함 목록 조회. 기존 사용자도 스마트 자리배치·품의서 작성이 갑자기 사라지지 않도록
  * 첫 조회 시 기본 장착 행(installed=true)을 한 번만 넣는다(빼기하면 installed=false 유지).
  */
 export async function listCommunityTools(userId, isAdmin) {
   await pool.query(
     `INSERT INTO community_tool_installs (tool_id, user_id, installed)
-     SELECT id, $1, true FROM community_tools WHERE id = $2
+     SELECT id, $1, true FROM community_tools WHERE id = ANY($2::text[])
      ON CONFLICT (tool_id, user_id) DO NOTHING`,
-    [userId, BUILTIN_SEATING_ID],
+    [userId, DEFAULT_INSTALLED_TOOL_IDS],
   );
   const whereClause = isAdmin
     ? `t.status IN ('approved', 'pending') OR t.author_user_id = $1`

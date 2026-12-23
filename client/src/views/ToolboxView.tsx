@@ -8,6 +8,7 @@ import {
   Copy,
   ExternalLink,
   Eye,
+  FileSpreadsheet,
   Heart,
   MessageSquare,
   Pencil,
@@ -327,6 +328,7 @@ export default function ToolboxView({
 
   function renderCard(tool: CommunityTool, showStatus = false) {
     const isSeating = tool.kind === 'builtin-seating';
+    const isProcurement = tool.kind === 'builtin-procurement';
     const badge = STATUS_BADGE[tool.status];
     return (
       <div
@@ -355,6 +357,7 @@ export default function ToolboxView({
             className="text-left text-base font-bold text-slate-800 hover:text-mint-600 hover:underline"
           >
             {isSeating && <Armchair size={15} className="mr-1.5 inline -translate-y-0.5 text-mint-500" />}
+            {isProcurement && <FileSpreadsheet size={15} className="mr-1.5 inline -translate-y-0.5 text-mint-500" />}
             {tool.title}
           </button>
           <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-slate-500">{tool.description}</p>

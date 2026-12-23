@@ -130,13 +130,6 @@ export default function MoreSheet({
             오늘의 시간표
           </button>
           <button
-            onClick={() => navigate('procurement')}
-            className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-slate-600 hover:bg-slate-100"
-          >
-            <FileSpreadsheet size={18} className="text-slate-400" />
-            품의서 작성
-          </button>
-          <button
             onClick={() => navigate('toolbox')}
             className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-slate-600 hover:bg-slate-100"
           >
@@ -145,6 +138,7 @@ export default function MoreSheet({
           </button>
           {installedTools.map((tool) => {
             const isSeating = tool.kind === 'builtin-seating';
+            const isProcurement = tool.kind === 'builtin-procurement';
             return (
               <button
                 key={tool.id}
@@ -156,6 +150,8 @@ export default function MoreSheet({
               >
                 {isSeating ? (
                   <Armchair size={17} className="text-slate-400" />
+                ) : isProcurement ? (
+                  <FileSpreadsheet size={17} className="text-slate-400" />
                 ) : (
                   <Puzzle size={17} className="text-slate-400" />
                 )}

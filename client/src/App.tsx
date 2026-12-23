@@ -74,6 +74,11 @@ export default function App() {
       void toolbox.openSeating();
       return;
     }
+    if (tool.kind === 'builtin-procurement') {
+      setActiveToolId(null);
+      setView('procurement');
+      return;
+    }
     setActiveToolId(tool.id);
     setView('tool');
   }

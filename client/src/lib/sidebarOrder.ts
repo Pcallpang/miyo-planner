@@ -4,8 +4,7 @@ export type SidebarItemId =
   | 'matrix'
   | 'memo'
   | 'school'
-  | 'timetable'
-  | 'procurement';
+  | 'timetable';
 
 export const DEFAULT_SIDEBAR_ORDER: SidebarItemId[] = [
   'dashboard',
@@ -13,7 +12,6 @@ export const DEFAULT_SIDEBAR_ORDER: SidebarItemId[] = [
   'memo',
   'school',
   'timetable',
-  'procurement',
 ];
 
 /**

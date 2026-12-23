@@ -11,6 +11,8 @@ export const MAX_TOOL_DATA_BYTES = 100 * 1024;  // 사용자별·도구별 저�
 export const MAX_TOOLS_PER_USER = 20;           // 1인당 최대 등록 도구 수
 export const MAX_COMMENT_LEN = 300;
 export const BUILTIN_SEATING_ID = 'builtin-seating';
+export const BUILTIN_PROCUREMENT_ID = 'builtin-procurement';
+export const DEFAULT_INSTALLED_TOOL_IDS = [BUILTIN_SEATING_ID, BUILTIN_PROCUREMENT_ID];
 
 const SECURITY_RULES = [
   {
@@ -106,7 +108,7 @@ export function validateToolData(data) {
   return { ok: true, bytes };
 }
 
-/** 서버 DB 마이그레이션 시 함께 준비되는 공식 기본 도구(스마트 자리배치) */
+/** 서버 DB 마이그레이션 시 함께 준비되는 공식 기본 도구(스마트 자리배치, 품의서 작성) */
 export const OFFICIAL_TOOLS = [
   {
     id: BUILTIN_SEATING_ID,
@@ -115,6 +117,17 @@ export const OFFICIAL_TOOLS = [
     description: '학생 관계망을 바탕으로 우리 반 자리를 똑똑하게 배치해 주는 공식 연동 도구예요.',
     category: '담임',
     kind: 'builtin-seating',
+    htmlCode: '',
+    status: 'approved',
+    isOfficial: true,
+  },
+  {
+    id: BUILTIN_PROCUREMENT_ID,
+    authorName: '미요쌤',
+    title: '품의서 작성',
+    description: '장바구니·견적서로 물품 품목표를 자동 정리하고 기안문·엑셀까지 한 번에 만들어 주는 공식 도구예요.',
+    category: '행정',
+    kind: 'builtin-procurement',
     htmlCode: '',
     status: 'approved',
     isOfficial: true,

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
+  BUILTIN_PROCUREMENT_ID,
   BUILTIN_SEATING_ID,
   MAX_HTML_BYTES,
   MAX_TOOL_DATA_BYTES,
@@ -10,9 +11,12 @@ import {
   validateToolSubmission,
 } from './communityTools.js';
 
-test('공식 기본 도구는 스마트 자리배치 1건만 포함된다', () => {
-  assert.equal(OFFICIAL_TOOLS.length, 1);
-  assert.equal(OFFICIAL_TOOLS[0].id, BUILTIN_SEATING_ID);
+test('공식 기본 도구는 스마트 자리배치와 품의서 작성 2건을 포함한다', () => {
+  assert.equal(OFFICIAL_TOOLS.length, 2);
+  assert.deepEqual(
+    OFFICIAL_TOOLS.map((t) => t.id),
+    [BUILTIN_SEATING_ID, BUILTIN_PROCUREMENT_ID],
+  );
 });
 
 test('인라인 스타일·스크립트와 window.miyo만 쓰는 안전한 HTML은 통과한다', () => {
