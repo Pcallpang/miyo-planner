@@ -1,6 +1,141 @@
-import type { CanceledLesson, PeriodSlot, PeriodTime, SubjectProgress, SwapOverride, Timetable } from '../types';
+import type {
+  CanceledLesson,
+  PeriodSlot,
+  PeriodTime,
+  SchoolScheduleItem,
+  SubjectProgress,
+  SwapOverride,
+  Timetable,
+} from '../types';
 
-/** 휴강 변경은 총 차시와, 이미 종료된 수업의 현재 차시에 함께 반영한다. */
+/** 지필평가 기간은 등교는 하지만 정상 수업이 없다 — 나이스는 이런 날을 noClass로
+ *  표시하지 않으므로 이름으로 따로 찾아야 한다. 공휴일·재량휴업일 등은 noClass로 잡힌다. */
+export const AUTO_CANCEL_EXAM_KEYWORDS = [
+  '중간고사',
+  '기말고사',
+  '지필',
+  '1회고사',
+  '1회 고사',
+  '2회고사',
+  '2회 고사',
+];
+
+/**
+ * 학사일정에서 정상 수업이 없는 날짜(공휴일·휴업일 + 지필평가 기간) 집합을 만든다.
+ * 왼쪽 주간 시간표의 자동 휴강 표시와 오른쪽 차시 계획표의 차시 제외가 같은 기준을 쓴다.
+ */
+export function buildNoClassDates(schedule: SchoolScheduleItem[]): Set<string> {
+  const dates = new Set<string>();
+  for (const item of schedule) {
+    if (item.noClass || AUTO_CANCEL_EXAM_KEYWORDS.some((k) => item.name.includes(k))) {
+      dates.add(item.date);
+    }
+  }
+  return dates;
+}
+
+/**
+ * 오늘 날짜가 속한 학기의 학사일정 조회 범위(from~to)와 학기 라벨을 돌려준다.
+ * - 3~7월: 해당 연도 1학기 (03-01 ~ 07-31)
+ * - 8~12월: 해당 연도 2학기 (08-01 ~ 다음 해 2월 말일)
+ * - 1~2월: 전년도 2학기 (전년도 08-01 ~ 올해 2월 말일)
+ * 이렇게 학기 단위로 자르면 12월 말에도 2학기 개학·1차 지필이 잘리지 않고,
+ * 내년 1학기 일정이 섞여 들어오지 않는다.
+ */
+export function termScheduleRange(today: Date): {
+  term: 1 | 2;
+  termLabel: '1학기' | '2학기';
+  from: string;
+  to: string;
+} {
+  const y = today.getFullYear();
+  const m = today.getMonth(); // 0=1월 ~ 11=12월
+  if (m >= 2 && m <= 6) {
+    return { term: 1, termLabel: '1학기', from: `${y}-03-01`, to: `${y}-07-31` };
+  }
+  const schoolYear = m >= 7 ? y : y - 1;
+  const febEndYear = schoolYear + 1;
+  const lastFebDay = new Date(febEndYear, 2, 0).getDate();
+  return {
+    term: 2,
+    termLabel: '2학기',
+    from: `${schoolYear}-08-01`,
+    to: `${febEndYear}-02-${String(lastFebDay).padStart(2, '0')}`,
+  };
+}
+
+/**
+ * keywords에 걸리는 학사일정 중 after보다 뒤(after 자체는 제외)에서 가장 먼저 나오는
+ * 하나의 행사 구간(시작일~종료일)만 돌려준다. 지필평가가 주말·공휴일을 끼고 며칠 이어지는
+ * 경우를 묶되, maxGapDays(기본 10일) 넘게 떨어진 다음 행사(예: 다른 시험·다음 학기)는
+ * 합치지 않는다.
+ */
+export function findEventRange(
+  schedule: SchoolScheduleItem[],
+  keywords: string[],
+  after: string | null,
+  maxGapDays = 10,
+): { start: string; end: string } | null {
+  const dates = Array.from(
+    new Set(
+      schedule
+        .filter((item) => keywords.some((k) => item.name.includes(k)))
+        .filter((item) => !after || item.date > after)
+        .map((item) => item.date),
+    ),
+  ).sort();
+  if (dates.length === 0) return null;
+
+  const start = dates[0];
+  let end = dates[0];
+  for (let i = 1; i < dates.length; i++) {
+    const prevMs = new Date(`${end}T00:00:00`).getTime();
+    const curMs = new Date(`${dates[i]}T00:00:00`).getTime();
+    const gapDays = Math.round((curMs - prevMs) / (24 * 60 * 60 * 1000));
+    if (gapDays > maxGapDays) break;
+    end = dates[i];
+  }
+  return { start, end };
+}
+
+/**
+ * 오늘(today) 날짜에서 지금 시각(now) 기준으로 이미 종료된 (과목, 반) 교시 수.
+ * 교환(swapOverrides)·수동 휴강(canceledLessons)·수업 없는 날(noClassDates)을 모두 반영한다.
+ */
+export function countEndedLessonsToday(
+  timetable: Timetable,
+  canceled: CanceledLesson[],
+  swapOverrides: SwapOverride[],
+  periodTimes: PeriodTime[],
+  subject: string,
+  className: string,
+  today: string,
+  now: Date,
+  noClassDates: Set<string>,
+): number {
+  if (noClassDates.has(today)) return 0;
+  const weekday = toWeekday(today);
+  if (weekday === null) return 0;
+  const canceledPeriods = new Set(canceled.filter((c) => c.date === today).map((c) => c.period));
+  const overrideMax = swapOverrides
+    .filter((o) => o.date === today)
+    .reduce((m, o) => Math.max(m, o.period + 1), 0);
+  const maxPeriods = Math.max(periodTimes.length, (timetable[weekday] ?? []).length, overrideMax);
+  let count = 0;
+  for (let period = 0; period < maxPeriods; period++) {
+    if (canceledPeriods.has(period)) continue;
+    const slot = effectiveSlot(timetable, swapOverrides, today, period);
+    if (slot.subject.trim() !== subject || slot.room.trim() !== className) continue;
+    const pt = periodTimes[period];
+    if (pt && now.getTime() >= new Date(`${today}T${pt.end}:00`).getTime()) {
+      count += 1;
+    }
+  }
+  return count;
+}
+
+/** 휴강 변경은 총 차시와, 이미 종료된 수업의 현재 차시에 함께 반영한다.
+ *  현재 추적 구간(countFrom)보다 이전 날짜는 이 구간의 차시에 포함되지 않으므로 건드리지 않는다. */
 export function adjustCanceledProgress(
   progress: SubjectProgress,
   delta: number,
@@ -8,6 +143,7 @@ export function adjustCanceledProgress(
   periodTime: PeriodTime | undefined,
   now: Date,
 ): SubjectProgress {
+  if (progress.countFrom && date < progress.countFrom) return progress;
   const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
   const ended = date < today || (date === today && !!periodTime &&
     now.getTime() >= new Date(`${date}T${periodTime.end}:00`).getTime());
@@ -137,10 +273,12 @@ export function milestoneProgress(
   today: string,
   noClassDates: Set<string>,
   adjustmentByDate: Record<string, number> = {},
+  endedToday = 0,
 ): { totalLessons: number; currentLesson: number } {
   const totalLessons = Math.max(1, countLessonsUntil(occurrences, from, to, noClassDates, adjustmentByDate));
-  const elapsed = countLessonsUntil(occurrences, from, today, noClassDates, adjustmentByDate);
-  return { totalLessons, currentLesson: Math.max(0, Math.min(elapsed, totalLessons)) };
+  const elapsedBeforeToday = countLessonsUntil(occurrences, from, today, noClassDates, adjustmentByDate);
+  const todayBonus = today >= from && today < to ? endedToday : 0;
+  return { totalLessons, currentLesson: Math.max(0, Math.min(elapsedBeforeToday + todayBonus, totalLessons)) };
 }
 
 /**

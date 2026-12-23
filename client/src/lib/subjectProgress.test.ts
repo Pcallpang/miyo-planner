@@ -1,6 +1,16 @@
 import { describe, expect, test } from 'vitest';
-import { adjustCanceledProgress, canceledCountByDate, countLessonsUntil, milestoneProgress, weeklyOccurrences } from './subjectProgress';
-import type { CanceledLesson, Timetable } from '../types';
+import {
+  adjustCanceledProgress,
+  buildNoClassDates,
+  canceledCountByDate,
+  countEndedLessonsToday,
+  countLessonsUntil,
+  findEventRange,
+  milestoneProgress,
+  termScheduleRange,
+  weeklyOccurrences,
+} from './subjectProgress';
+import type { CanceledLesson, SchoolScheduleItem, Timetable } from '../types';
 
 describe('휴강 변경 시 현재 차시 반영', () => {
   const progress = { subject: '수학', className: '1-3', currentLesson: 8, totalLessons: 30 };
@@ -165,5 +175,167 @@ describe('canceledCountByDate', () => {
 
   test('일치하는 게 없으면 빈 객체를 준다', () => {
     expect(canceledCountByDate(timetable, [], '수학', '1-3')).toEqual({});
+  });
+});
+
+describe('termScheduleRange', () => {
+  test('12월 말(2026-12-23)은 2026년 2학기(8월~내년 2월 말) 범위를 돌려준다', () => {
+    expect(termScheduleRange(new Date('2026-12-23T10:00:00'))).toEqual({
+      term: 2,
+      termLabel: '2학기',
+      from: '2026-08-01',
+      to: '2027-02-28',
+    });
+  });
+
+  test('1~2월은 전년도 2학기 범위를 유지하고 윤년도 정확히 처리한다', () => {
+    expect(termScheduleRange(new Date('2027-01-15T10:00:00'))).toEqual({
+      term: 2,
+      termLabel: '2학기',
+      from: '2026-08-01',
+      to: '2027-02-28',
+    });
+    expect(termScheduleRange(new Date('2028-02-05T10:00:00'))).toEqual({
+      term: 2,
+      termLabel: '2학기',
+      from: '2027-08-01',
+      to: '2028-02-29',
+    });
+  });
+
+  test('3~7월은 해당 연도 1학기(3월~7월 말) 범위를 돌려준다', () => {
+    expect(termScheduleRange(new Date('2027-03-02T10:00:00'))).toEqual({
+      term: 1,
+      termLabel: '1학기',
+      from: '2027-03-01',
+      to: '2027-07-31',
+    });
+  });
+});
+
+describe('findEventRange', () => {
+  const item = (date: string, name: string, noClass = false): SchoolScheduleItem => ({
+    date,
+    name,
+    content: '',
+    noClass,
+  });
+
+  test('주말을 끼고 며칠 이어지는 한 시험 기간은 하나로 묶고, 몇 달 뒤 다른 시험은 합치지 않는다', () => {
+    const schedule = [
+      item('2026-12-10', '2차 지필평가'),
+      item('2026-12-11', '2차 지필평가'),
+      item('2026-12-14', '2차 지필평가'),
+      item('2027-07-02', '2차 지필평가'),
+    ];
+    expect(findEventRange(schedule, ['2차 지필'], null)).toEqual({
+      start: '2026-12-10',
+      end: '2026-12-14',
+    });
+  });
+});
+
+describe('buildNoClassDates', () => {
+  const item = (date: string, name: string, noClass = false): SchoolScheduleItem => ({
+    date,
+    name,
+    content: '',
+    noClass,
+  });
+
+  test('공휴일·휴업일뿐 아니라 중간/기말/지필평가 날짜도 수업 없는 날에 포함한다', () => {
+    const schedule = [
+      item('2026-10-03', '개천절', true),
+      item('2026-10-12', '1차지필평가', false),
+      item('2026-12-10', '2회고사', false),
+      item('2026-10-20', '학부모 공개수업', false),
+    ];
+    expect([...buildNoClassDates(schedule)].sort()).toEqual([
+      '2026-10-03',
+      '2026-10-12',
+      '2026-12-10',
+    ]);
+  });
+});
+
+describe('오늘 종료 교시 및 구간 밖 휴강 처리', () => {
+  const timetable: Timetable = {
+    3: [
+      { subject: '물리', room: '1-1' },
+      { subject: '물리', room: '1-1' },
+      { subject: '물리', room: '1-1' },
+    ],
+  };
+  const periodTimes = [
+    { start: '09:00', end: '09:50' },
+    { start: '10:00', end: '10:50' },
+    { start: '11:00', end: '11:50' },
+  ];
+
+  test('오늘 이미 종료된 교시만 세고, 휴강된 교시와 진행 중 교시는 제외한다', () => {
+    // 2026-12-23은 수요일(3). 10:15 기준 1교시(09:50 종료)만 종료, 2교시는 진행 중
+    expect(
+      countEndedLessonsToday(
+        timetable,
+        [],
+        [],
+        periodTimes,
+        '물리',
+        '1-1',
+        '2026-12-23',
+        new Date('2026-12-23T10:15:00'),
+        new Set(),
+      ),
+    ).toBe(1);
+
+    // 1교시를 휴강하면 0
+    expect(
+      countEndedLessonsToday(
+        timetable,
+        [{ date: '2026-12-23', period: 0 }],
+        [],
+        periodTimes,
+        '물리',
+        '1-1',
+        '2026-12-23',
+        new Date('2026-12-23T10:15:00'),
+        new Set(),
+      ),
+    ).toBe(0);
+
+    // 수업 없는 날(지필·공휴일)이면 0
+    expect(
+      countEndedLessonsToday(
+        timetable,
+        [],
+        [],
+        periodTimes,
+        '물리',
+        '1-1',
+        '2026-12-23',
+        new Date('2026-12-23T16:00:00'),
+        new Set(['2026-12-23']),
+      ),
+    ).toBe(0);
+  });
+
+  test('countFrom보다 이전 날짜를 휴강해도 현재 구간의 차시는 바뀌지 않는다', () => {
+    const progress = {
+      subject: '수학',
+      className: '1-3',
+      currentLesson: 5,
+      totalLessons: 20,
+      countFrom: '2026-10-16',
+    };
+    expect(
+      adjustCanceledProgress(progress, -1, '2026-09-10', periodTimes[0], new Date('2026-12-23T10:00:00')),
+    ).toEqual(progress);
+  });
+
+  test('milestoneProgress는 구간 진행 중 오늘 종료된 교시를 현재 차시에 반영한다', () => {
+    // 월 2교시 + 수 1교시. 구간 8/31~9/14, 오늘 9/2(수) 1교시 종료(+1) → 월(2) + 오늘(1) = 3
+    expect(
+      milestoneProgress({ 1: 2, 3: 1 }, '2026-08-31', '2026-09-14', '2026-09-02', new Set(), {}, 1),
+    ).toEqual({ totalLessons: 6, currentLesson: 3 });
   });
 });

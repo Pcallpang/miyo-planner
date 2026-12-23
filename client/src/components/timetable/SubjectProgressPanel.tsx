@@ -1,21 +1,32 @@
 import { useEffect, useState } from 'react';
-import { addDays, format } from 'date-fns';
+import { format } from 'date-fns';
 import { useData } from '../../context/DataContext';
 import { useApp } from '../../context/AppContext';
 import { api } from '../../lib/api';
-import { addDay, countLessonsUntil, lessonAdjustmentByDate, milestoneProgress, weeklyOccurrences } from '../../lib/subjectProgress';
+import {
+  addDay,
+  buildNoClassDates,
+  countEndedLessonsToday,
+  countLessonsUntil,
+  findEventRange,
+  lessonAdjustmentByDate,
+  milestoneProgress,
+  termScheduleRange,
+  weeklyOccurrences,
+} from '../../lib/subjectProgress';
 import { buildSubjectColors } from '../../lib/subjectColors';
 import { isNonClassSubject } from '../../lib/nonClassSubjects';
 import LessonDetailPanel from './LessonDetailPanel';
 import type { SchoolScheduleItem } from '../../types';
 
-// "개학식"은 1학기든 2학기든 같은 이름으로 나오는 경우가 많아, 어느 학기인지는
-// 찾은 날짜(1~6월=1학기, 7~12월=2학기)로 판단한다 — 이러면 내년 1학기가 와도 코드
-// 수정 없이 그대로 동작한다.
-const TERM_START_KEYWORDS = ['1학기 개학', '1학기개학', '2학기 개학', '2학기개학', '개학식', '개학'];
-const EXAM1_KEYWORDS = ['중간고사', '1차 지필'];
-const EXAM2_KEYWORDS = ['기말고사', '2차 지필'];
-const TERM_END_KEYWORDS = ['졸업식', '종업식'];
+// 학기 단위 범위(1학기 3~7월 / 2학기 8월~다음 해 2월) 안에서만 검색하므로
+// 같은 이름의 "개학식"이나 "1차 지필"이 다른 학기와 섞이지 않는다.
+const TERM_START_KEYWORDS = ['1학기 개학', '1학기개학', '2학기 개학', '2학기개학', '개학식', '개학', '시업식', '입학식'];
+const EXAM1_KEYWORDS = ['중간고사', '1차 지필', '1차지필', '1회고사', '1회 고사'];
+const EXAM2_KEYWORDS = ['기말고사', '2차 지필', '2차지필', '2회고사', '2회 고사'];
+const TERM1_END_KEYWORDS = ['방학식', '여름방학', '하계방학', '종업식'];
+const TERM2_END_KEYWORDS = ['종업식', '졸업식'];
+const TERM2_END_FALLBACK_KEYWORDS = ['겨울방학식', '방학식', '겨울방학'];
 
 interface SubjectClass {
   subject: string;
@@ -24,25 +35,6 @@ interface SubjectClass {
 
 function classKey({ subject, className }: SubjectClass): string {
   return `${subject}::${className}`;
-}
-
-/**
- * keywords에 걸리는 학사일정 중 after보다 뒤(after 자체는 제외)인 것만 모아, 그 기간의
- * 첫날·마지막날을 돌려준다. 지필평가가 이틀 이상 걸리는 경우를 위해 범위로 다룬다 —
- * "다음 구간"은 마지막 날 다음날부터 시작해야 시험 기간이 차시에 안 끼어든다.
- */
-function findEventRange(
-  schedule: SchoolScheduleItem[],
-  keywords: string[],
-  after: string | null,
-): { start: string; end: string } | null {
-  const dates = schedule
-    .filter((item) => keywords.some((k) => item.name.includes(k)))
-    .filter((item) => !after || item.date > after)
-    .map((item) => item.date)
-    .sort();
-  if (dates.length === 0) return null;
-  return { start: dates[0], end: dates[dates.length - 1] };
 }
 
 /**
@@ -97,19 +89,17 @@ export default function SubjectProgressPanel() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [classesKey]);
 
-  // 2학기 개학일이 이미 지났을 수도 있어 지난 60일부터, 앞으로 약 7개월치까지 학사일정을
-  // 받아 지필평가·학기종료일 목록과 휴업일을 뽑아낸다.
+  // 현재 학기 전체(1학기: 3~7월, 2학기: 8월~다음 해 2월 말) 학사일정을 받아온다.
+  // 12월 말에도 2학기 개학·1차 지필이 잘리지 않고, 내년 1학기 일정이 섞이지 않는다.
+  const termRange = termScheduleRange(new Date());
   useEffect(() => {
     let cancelled = false;
     if (!settings.school) {
       setSchoolSchedule([]);
       return;
     }
-    const today = new Date();
-    const from = format(addDays(today, -60), 'yyyy-MM-dd');
-    const to = format(addDays(today, 210), 'yyyy-MM-dd');
     api
-      .schoolSchedule(settings.school, from, to)
+      .schoolSchedule(settings.school, termRange.from, termRange.to)
       .then((r) => {
         if (!cancelled) setSchoolSchedule(r.schedule);
       })
@@ -119,36 +109,54 @@ export default function SubjectProgressPanel() {
     return () => {
       cancelled = true;
     };
-  }, [settings.school]);
+  }, [settings.school, termRange.from, termRange.to]);
 
-  const noClassDates = new Set(schoolSchedule.filter((item) => item.noClass).map((item) => item.date));
+  // 공휴일·휴업일뿐 아니라 지필평가 기간도 수업 없는 날로 제외한다(왼쪽 시간표와 동일 기준).
+  const noClassDates = buildNoClassDates(schoolSchedule);
   const termStart = findEventRange(schoolSchedule, TERM_START_KEYWORDS, null);
   const exam1 = findEventRange(schoolSchedule, EXAM1_KEYWORDS, null);
   const exam2 = findEventRange(schoolSchedule, EXAM2_KEYWORDS, exam1?.end ?? null);
-  const termEnd = findEventRange(schoolSchedule, TERM_END_KEYWORDS, exam2?.end ?? null);
-  // 개학일이 1~6월이면 1학기, 7~12월이면 2학기 — 내년에 1학기가 와도 그대로 맞는다.
-  const termLabel = termStart
-    ? new Date(`${termStart.start}T00:00:00`).getMonth() < 6
-      ? '1학기'
-      : '2학기'
-    : '학기';
+  const termEnd =
+    termRange.term === 1
+      ? findEventRange(schoolSchedule, TERM1_END_KEYWORDS, exam2?.end ?? null)
+      : findEventRange(schoolSchedule, TERM2_END_KEYWORDS, exam2?.end ?? null) ??
+        findEventRange(schoolSchedule, TERM2_END_FALLBACK_KEYWORDS, exam2?.end ?? null);
+  const termLabel = termRange.termLabel;
 
-  // 날짜가 지나가면 버튼을 누르지 않아도 지난 차시만큼 현재 차시를 자동으로 따라잡는다.
-  // 이미 직접 고쳐서 계산값보다 앞서 있으면 절대 건드리지 않는다(따라잡기만, 되돌리지 않음).
-  // 휴강뿐 아니라 교환도 지난 날짜의 차시 수를 바꿀 수 있어(예: 과거 날짜로 수업을
-  // 옮겨온 교환), canceledLessons·swapOverrides가 바뀔 때마다 다시 계산한다.
+  // 날짜·교시가 지나가면 버튼을 누르지 않아도 지난 차시(오늘 종료 교시 포함)만큼 현재 차시를
+  // 자동으로 따라잡는다. 이미 직접 고쳐서 계산값보다 앞서 있으면 절대 건드리지 않는다.
   useEffect(() => {
-    if (!termStart || classes.length === 0) return;
-    const today = format(new Date(), 'yyyy-MM-dd');
+    if (classes.length === 0 || schoolSchedule.length === 0) return;
+    const now = new Date();
+    const today = format(now, 'yyyy-MM-dd');
     update((prev) => {
       let changed = false;
       const nextProgress = prev.subjectProgress.map((p) => {
         if (!classes.some((c) => classKey(c) === classKey(p))) return p;
+        // 저장된 시작일이 현재 학기 안일 때만 그대로 쓰고, 지난 학기 값이면 이번 학기 개학일로 대체한다.
+        const effectiveFrom =
+          p.countFrom && p.countFrom >= termRange.from && p.countFrom <= termRange.to
+            ? p.countFrom
+            : termStart?.start;
+        if (!effectiveFrom) return p;
         const occurrences = weeklyOccurrences(timetable, p.subject, p.className);
         const adjustmentByDate = lessonAdjustmentByDate(timetable, canceledLessons, swapOverrides, p.subject, p.className);
-        // 구간 버튼으로 시작일을 정해 뒀으면(예: 1-2차 지필) 그날부터, 아니면 개학일부터 센다.
-        const elapsed = countLessonsUntil(occurrences, p.countFrom ?? termStart.start, today, noClassDates, adjustmentByDate);
-        const caughtUp = Math.min(elapsed, p.totalLessons);
+        const elapsedBeforeToday = countLessonsUntil(occurrences, effectiveFrom, today, noClassDates, adjustmentByDate);
+        const endedToday =
+          today >= effectiveFrom
+            ? countEndedLessonsToday(
+                timetable,
+                canceledLessons,
+                swapOverrides,
+                settings.periodTimes,
+                p.subject,
+                p.className,
+                today,
+                now,
+                noClassDates,
+              )
+            : 0;
+        const caughtUp = Math.min(elapsedBeforeToday + endedToday, p.totalLessons);
         if (caughtUp <= p.currentLesson) return p;
         changed = true;
         return { ...p, currentLesson: caughtUp };
@@ -156,11 +164,9 @@ export default function SubjectProgressPanel() {
       return changed ? { subjectProgress: nextProgress } : {};
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [classesKey, termStart?.start, schoolSchedule.length, canceledLessons, swapOverrides]);
+  }, [classesKey, termStart?.start, schoolSchedule.length, canceledLessons, swapOverrides, settings.periodTimes]);
 
-  // 구간마다 시작일부터 오늘까지 지난 차시를 현재 차시로 센다. 1-2차 지필은 1차 지필이
-  // 끝난 다음날부터 시작하므로 1차시부터 다시 흐른다. 시작일은 과목 진도에 저장해 두어
-  // 날짜가 지나갈 때의 자동 따라잡기도 같은 시작일부터 센다.
+  // 구간마다 시작일부터 오늘(종료된 교시 포함)까지 지난 차시를 현재 차시로 센다.
   const milestones: { label: string; from: string | null; to: string | null }[] = [
     { label: '1차 지필', from: termStart?.start ?? null, to: exam1?.start ?? null },
     { label: '1-2차 지필', from: exam1 ? addDay(exam1.end) : null, to: exam2?.start ?? null },
@@ -169,14 +175,30 @@ export default function SubjectProgressPanel() {
 
   /** resetNotes: 1-2차 지필처럼 차시를 처음부터 다시 쓰는 구간 — 지금 구간의 차시별 메모를 비운다. */
   function applyMilestone(from: string, to: string, resetNotes: boolean) {
-    const today = format(new Date(), 'yyyy-MM-dd');
+    const now = new Date();
+    const today = format(now, 'yyyy-MM-dd');
     update((prev) => {
       const next: Partial<typeof prev> = {
         subjectProgress: prev.subjectProgress.map((p) => {
           if (!classes.some((c) => classKey(c) === classKey(p))) return p;
           const occurrences = weeklyOccurrences(timetable, p.subject, p.className);
           const adjustmentByDate = lessonAdjustmentByDate(timetable, canceledLessons, swapOverrides, p.subject, p.className);
-          return { ...p, ...milestoneProgress(occurrences, from, to, today, noClassDates, adjustmentByDate), countFrom: from };
+          const endedToday = countEndedLessonsToday(
+            timetable,
+            canceledLessons,
+            swapOverrides,
+            settings.periodTimes,
+            p.subject,
+            p.className,
+            today,
+            now,
+            noClassDates,
+          );
+          return {
+            ...p,
+            ...milestoneProgress(occurrences, from, to, today, noClassDates, adjustmentByDate, endedToday),
+            countFrom: from,
+          };
         }),
       };
       if (resetNotes) {

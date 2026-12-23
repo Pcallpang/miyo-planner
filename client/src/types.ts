@@ -316,7 +316,7 @@ export interface EventInput {
   calendarId: string;
 }
 
-/** "함께 개발해요!" 게시판 — 모든 사용자가 함께 보는 공유 데이터라 AppData에는
+/** "미요쌤과 함께 개발해요" 게시판 — 모든 사용자가 함께 보는 공유 데이터라 AppData에는
  *  넣지 않고 전용 API(/api/board)로 따로 조회·등록한다. */
 export interface FeatureRequest {
   id: string;

@@ -6,7 +6,7 @@ import { api } from '../../lib/api';
 import { useApp } from '../../context/AppContext';
 import { useData } from '../../context/DataContext';
 import { getDayPhase } from '../../lib/schedule';
-import { adjustCanceledProgress, effectiveSlot } from '../../lib/subjectProgress';
+import { adjustCanceledProgress, buildNoClassDates, effectiveSlot } from '../../lib/subjectProgress';
 import { buildSubjectColors, classColorKey } from '../../lib/subjectColors';
 import TimetableCellModal from './TimetableCellModal';
 import SwapConfirmModal from './SwapConfirmModal';
@@ -21,10 +21,6 @@ const WEEKDAYS = [
   { day: 4, label: '목' },
   { day: 5, label: '금' },
 ];
-
-/** 지필평가 기간은 등교는 하지만 정상 수업이 없다 — 나이스는 이런 날을 noClass로
- *  표시하지 않으므로 이름으로 따로 찾아야 한다. 공휴일·재량휴업일 등은 noClass로 잡힌다. */
-const AUTO_CANCEL_EXAM_KEYWORDS = ['중간고사', '기말고사', '지필'];
 
 interface Cell {
   day: number;
@@ -75,6 +71,7 @@ export default function WeeklyGrid() {
    */
   function toggleCanceled(dateKey: string, period: number, subject: string, className: string) {
     const changedAt = new Date();
+    const isAutoCanceled = autoCanceledDates.has(dateKey);
     update((prev) => {
       const exists = prev.canceledLessons.some((c) => c.date === dateKey && c.period === period);
       const delta = exists ? 1 : -1;
@@ -82,11 +79,17 @@ export default function WeeklyGrid() {
         canceledLessons: exists
           ? prev.canceledLessons.filter((c) => !(c.date === dateKey && c.period === period))
           : [...prev.canceledLessons, { date: dateKey, period }],
-        subjectProgress: prev.subjectProgress.map((p) =>
-          p.subject === subject && p.className === className
-            ? adjustCanceledProgress(p, delta, dateKey, settings.periodTimes[period], changedAt)
-            : p,
-        ),
+        // 공휴일·지필평가처럼 이미 자동 휴강인 날짜는 애초에 차시에 포함되지 않으므로
+        // 수동 휴강을 올리거나 빼도 차시 계획표 총·현재 차시를 중복 증감하지 않는다.
+        ...(isAutoCanceled
+          ? {}
+          : {
+              subjectProgress: prev.subjectProgress.map((p) =>
+                p.subject === subject && p.className === className
+                  ? adjustCanceledProgress(p, delta, dateKey, settings.periodTimes[period], changedAt)
+                  : p,
+              ),
+            }),
       };
     });
   }
@@ -148,13 +151,8 @@ export default function WeeklyGrid() {
   }
 
   // 공휴일·대체공휴일·재량휴업일(noClass) + 지필평가 기간은 정상 수업이 없으니 자동으로
-  // 휴강 표시한다. 수동 "이 날짜만 휴강"과 달리 기록을 남기지 않고 매번 계산만 한다.
-  const autoCanceledDates = new Set<string>();
-  for (const item of schoolSchedule) {
-    if (item.noClass || AUTO_CANCEL_EXAM_KEYWORDS.some((k) => item.name.includes(k))) {
-      autoCanceledDates.add(item.date);
-    }
-  }
+  // 휴강 표시한다. 차시 계획표와 동일한 공용 함수를 사용한다.
+  const autoCanceledDates = buildNoClassDates(schoolSchedule);
 
   /** 한 칸의 과목·교실을 한 번에 저장한다(모달 저장 시 사용). */
   function saveCell(day: number, index: number, subject: string, room: string) {
