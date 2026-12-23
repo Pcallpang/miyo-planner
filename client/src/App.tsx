@@ -6,14 +6,12 @@ import LoginScreen from './components/LoginScreen';
 import SetupGuide from './components/SetupGuide';
 import { shouldShowOnboarding } from './lib/onboarding';
 import MobileTabBar from './components/MobileTabBar';
-import MessengerAlertModal from './components/MessengerAlertModal';
 import MoreSheet from './components/MoreSheet';
 import NotePasteModal from './components/NotePasteModal';
 import WhatsNewModal, { WHATS_NEW_VERSION } from './components/WhatsNewModal';
 import { useApp } from './context/AppContext';
 import { useData } from './context/DataContext';
 import { useCompletedTodoPurge } from './hooks/useCompletedTodoPurge';
-import { useMessengerAlerts } from './hooks/useMessengerAlerts';
 import { useReminders } from './hooks/useReminders';
 import { useTodoReminders } from './hooks/useTodoReminders';
 import { useToolbox } from './hooks/useToolbox';
@@ -45,7 +43,6 @@ export default function App() {
   const [view, setView] = useState<ViewId>('dashboard');
   const [activeToolId, setActiveToolId] = useState<string | null>(null);
   const [noteOpen, setNoteOpen] = useState(false);
-  const [alertsOpen, setAlertsOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [guideDismissed, setGuideDismissed] = useState(false);
   const [manualGuideOpen, setManualGuideOpen] = useState(false);
@@ -66,7 +63,6 @@ export default function App() {
     setGuideDismissed(false);
     setSeenWhatsNew(WHATS_NEW_VERSION);
   }
-  const { alerts: messengerAlerts, refresh: refreshMessengerAlerts } = useMessengerAlerts(Boolean(status?.authenticated));
   const toolbox = useToolbox(Boolean(status?.authenticated));
 
   function openCommunityTool(tool: CommunityTool) {
@@ -102,8 +98,6 @@ export default function App() {
         view={view}
         onNavigate={setView}
         onOpenNote={() => setNoteOpen(true)}
-        onOpenMessengerAlerts={() => setAlertsOpen(true)}
-        messengerAlertCount={messengerAlerts.length}
       />
 
       <div className="flex min-w-0 flex-1 flex-col">
@@ -160,9 +154,6 @@ export default function App() {
       />
 
       {noteOpen && <NotePasteModal onClose={() => setNoteOpen(false)} />}
-      {alertsOpen && (
-        <MessengerAlertModal onClose={() => setAlertsOpen(false)} onAlertsChanged={refreshMessengerAlerts} />
-      )}
 
       {status?.authenticated && !dataLoading && !guideActive && !guideVisible && seenWhatsNew !== WHATS_NEW_VERSION && (
         <WhatsNewModal onClose={() => setSeenWhatsNew(WHATS_NEW_VERSION)} />
@@ -175,8 +166,6 @@ export default function App() {
           onNavigate={setView}
           onClose={() => setMoreOpen(false)}
           onOpenNote={() => setNoteOpen(true)}
-          onOpenMessengerAlerts={() => setAlertsOpen(true)}
-          messengerAlertCount={messengerAlerts.length}
         />
       )}
 

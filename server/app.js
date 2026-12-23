@@ -26,7 +26,6 @@ const { checkNeisKey } = await import('./lib/neis.js');
 const { default: seatingRouter } = await import('./routes/seating.js');
 const { default: procurementRouter } = await import('./routes/procurement.js');
 const { default: boardRouter } = await import('./routes/board.js');
-const { default: messengerAlertsRouter } = await import('./routes/messengerAlerts.js');
 const { default: toolsRouter } = await import('./routes/tools.js');
 
 checkNeisKey();
@@ -71,7 +70,6 @@ app.use('/api/school', requireAuth, schoolRouter);
 app.use('/api/seating', requireAuth, seatingRouter);
 app.use('/api/procurement', requireAuth, procurementRouter);
 app.use('/api/board', requireAuth, boardRouter);
-app.use('/api/messenger-alert', requireAuth, messengerAlertsRouter);
 app.use('/api/tools', requireAuth, toolsRouter);
 
 app.use((err, req, res, next) => { console.error(err); res.status(500).json({ error: '서버 오류가 발생했습니다.' }); });

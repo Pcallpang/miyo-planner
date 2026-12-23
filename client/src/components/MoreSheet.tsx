@@ -7,7 +7,6 @@ import {
   FileSpreadsheet,
   History,
   LogOut,
-  MessageCircle,
   Puzzle,
   Settings,
   Sparkles,
@@ -28,8 +27,6 @@ interface Props {
   installedTools: CommunityTool[];
   onClose: () => void;
   onOpenNote: () => void;
-  onOpenMessengerAlerts: () => void;
-  messengerAlertCount: number;
 }
 
 /** 하단 탭바의 "더보기"를 누르면 아래에서 올라오는 시트. */
@@ -39,8 +36,6 @@ export default function MoreSheet({
   installedTools,
   onClose,
   onOpenNote,
-  onOpenMessengerAlerts,
-  messengerAlertCount,
 }: Props) {
   const { status, refreshStatus } = useApp();
   const devLogUnread = useDevLogUnread();
@@ -106,21 +101,6 @@ export default function MoreSheet({
           >
             <ClipboardPaste size={18} className="text-slate-400" />
             쪽지 붙여넣기
-          </button>
-          <button
-            onClick={() => {
-              onOpenMessengerAlerts();
-              close();
-            }}
-            className="relative flex w-full items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-slate-600 hover:bg-slate-100"
-          >
-            <MessageCircle size={18} className="text-slate-400" />
-            메신저 알리미
-            {messengerAlertCount > 0 && (
-              <span className="ml-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-500 px-1 text-[11px] font-bold text-white">
-                {messengerAlertCount}
-              </span>
-            )}
           </button>
           <button
             onClick={() => navigate('timetable')}

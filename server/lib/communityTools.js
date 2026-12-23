@@ -131,8 +131,8 @@ export const OFFICIAL_TOOLS = [
   },
   {
     id: BUILTIN_PROCUREMENT_ID,
-    authorName: '미요쌤',
-    title: '품의서 작성',
+    authorName: '청학고 도쌤',
+    title: '품의서 작성 도우미',
     description: '장바구니·견적서로 물품 품목표를 자동 정리하고 기안문·엑셀까지 한 번에 만들어 주는 공식 도구예요.',
     category: '행정',
     kind: 'builtin-procurement',
