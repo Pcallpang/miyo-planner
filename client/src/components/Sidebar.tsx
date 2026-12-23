@@ -208,7 +208,7 @@ export default function Sidebar({ view, onNavigate, onOpenNote, onOpenMessengerA
               >
                 <span className="w-4 shrink-0" />
                 <Sparkles size={17} className={`shrink-0 ${view === 'board' ? 'text-mint-500' : 'text-slate-400'}`} />
-                미요쌤에게 원해요!
+                함께 개발해요!
               </button>
             </li>
             <li>
