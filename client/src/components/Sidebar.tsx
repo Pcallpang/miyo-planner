@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import {
   Armchair,
+  Blocks,
   ClipboardPaste,
+  ExternalLink,
   FileSpreadsheet,
   GripVertical,
   History,
@@ -10,6 +12,7 @@ import {
   LogOut,
   MessageCircle,
   NotebookPen,
+  Puzzle,
   School,
   Settings,
   Sparkles,
@@ -20,7 +23,7 @@ import { useApp } from '../context/AppContext';
 import { resolveSidebarOrder, type SidebarItemId } from '../lib/sidebarOrder';
 import { useDevLogUnread } from '../lib/devLogSeen';
 import NewBadge from './NewBadge';
-import type { ViewId } from '../types';
+import type { CommunityTool, ViewId } from '../types';
 
 /** 항목 정의(라벨·아이콘). 실제 렌더 순서는 settings.sidebarOrder로 정해진다. */
 const ITEM_DEFS: Record<SidebarItemId, { label: string; icon: typeof LayoutDashboard }> = {
@@ -30,23 +33,32 @@ const ITEM_DEFS: Record<SidebarItemId, { label: string; icon: typeof LayoutDashb
   school: { label: '급식 · 학사일정', icon: School },
   timetable: { label: '오늘의 시간표', icon: Table },
   procurement: { label: '품의서 작성', icon: FileSpreadsheet },
-  // 자리배치는 뷰 전환이 아니라 새 탭으로 여는 외부 링크지만, 순서는 같이 바꿀 수 있다.
-  seating: { label: '스마트 자리배치', icon: Armchair },
 };
 
 interface Props {
   view: ViewId;
+  activeToolId: string | null;
   onNavigate: (v: ViewId) => void;
+  onOpenTool: (tool: CommunityTool) => void;
+  installedTools: CommunityTool[];
+  pendingToolCount: number;
   onOpenNote: () => void;
   onOpenMessengerAlerts: () => void;
   messengerAlertCount: number;
 }
 
-/** 자리배치 앱 주소 — 서버가 내려주지 못했을 때의 폴백. */
-const SEATING_FALLBACK_URL = 'https://sn-aseating.vercel.app';
-
-export default function Sidebar({ view, onNavigate, onOpenNote, onOpenMessengerAlerts, messengerAlertCount }: Props) {
-  const { status, refreshStatus, showToast, settings, setSettings } = useApp();
+export default function Sidebar({
+  view,
+  activeToolId,
+  onNavigate,
+  onOpenTool,
+  installedTools,
+  pendingToolCount,
+  onOpenNote,
+  onOpenMessengerAlerts,
+  messengerAlertCount,
+}: Props) {
+  const { status, refreshStatus, settings, setSettings } = useApp();
   const [draggingId, setDraggingId] = useState<SidebarItemId | null>(null);
 
   const devLogUnread = useDevLogUnread();
@@ -77,32 +89,6 @@ export default function Sidebar({ view, onNavigate, onOpenNote, onOpenMessengerA
   async function logout() {
     await api.logout();
     await refreshStatus();
-  }
-
-  /**
-   * 자리배치 앱을 새 탭으로 연다.
-   *
-   * 팝업 차단을 피하려면 클릭 핸들러 안에서 동기적으로 탭을 먼저 열어야 한다.
-   * 토큰을 기다린 뒤 window.open을 부르면 사용자 제스처가 끊겨 막힌다.
-   * (여기서 'noopener'를 주면 핸들이 null로 와서 나중에 주소를 넣을 수 없다.
-   *  대신 주소를 채운 직후 opener를 끊는다.)
-   * 토큰은 URL fragment로만 넘긴다 — 서버 로그나 리퍼러에 남지 않는다.
-   */
-  async function openSeating() {
-    const win = window.open('', '_blank');
-    function go(url: string) {
-      if (!win) { window.open(url, '_blank', 'noopener'); return; }
-      win.location.replace(url);
-      win.opener = null;
-    }
-    try {
-      const { idToken, appUrl } = await api.seatingToken();
-      go(`${appUrl}/seating_1.html#gt=${encodeURIComponent(idToken)}`);
-    } catch (e) {
-      // 토큰을 못 받아도 앱 자체는 열어준다 — 자리배치의 자체 로그인 화면으로 떨어진다.
-      showToast('info', e instanceof Error ? e.message : '자동 로그인에 실패해 로그인 화면으로 이동합니다.');
-      go(SEATING_FALLBACK_URL);
-    }
   }
 
   return (
@@ -140,8 +126,7 @@ export default function Sidebar({ view, onNavigate, onOpenNote, onOpenMessengerA
           <ul className="space-y-1">
             {order.map((id) => {
               const { label, icon: Icon } = ITEM_DEFS[id];
-              const isSeating = id === 'seating';
-              const active = !isSeating && view === id;
+              const active = view === id;
               return (
                 <li
                   key={id}
@@ -153,7 +138,7 @@ export default function Sidebar({ view, onNavigate, onOpenNote, onOpenMessengerA
                   className={draggingId === id ? 'opacity-40' : ''}
                 >
                   <button
-                    onClick={() => (isSeating ? void openSeating() : onNavigate(id))}
+                    onClick={() => onNavigate(id)}
                     className={`group flex w-full cursor-grab items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-medium transition active:cursor-grabbing ${
                       active ? 'bg-mint-50 text-mint-700 ring-1 ring-mint-200' : 'text-slate-600 hover:bg-slate-100'
                     }`}
@@ -177,6 +162,56 @@ export default function Sidebar({ view, onNavigate, onOpenNote, onOpenMessengerA
               기본 순서로
             </button>
           )}
+        </div>
+
+        <div className="mt-4">
+          <p className="px-2 pb-1.5 text-xs font-medium text-slate-400">도구함</p>
+          <ul className="space-y-1">
+            <li>
+              <button
+                onClick={() => onNavigate('toolbox')}
+                className={`flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-medium transition ${
+                  view === 'toolbox'
+                    ? 'bg-mint-50 text-mint-700 ring-1 ring-mint-200'
+                    : 'text-slate-600 hover:bg-slate-100'
+                }`}
+              >
+                <span className="w-4 shrink-0" />
+                <Blocks size={17} className={`shrink-0 ${view === 'toolbox' ? 'text-mint-500' : 'text-slate-400'}`} />
+                <span className="whitespace-nowrap">함께 만드는 도구함</span>
+                {pendingToolCount > 0 && (
+                  <span className="ml-auto rounded-full bg-amber-500 px-1.5 py-0.5 text-[10px] font-bold text-white">
+                    {pendingToolCount}
+                  </span>
+                )}
+              </button>
+            </li>
+            {installedTools.map((tool) => {
+              const isSeating = tool.kind === 'builtin-seating';
+              const active = view === 'tool' && activeToolId === tool.id;
+              return (
+                <li key={tool.id}>
+                  <button
+                    onClick={() => onOpenTool(tool)}
+                    className={`flex w-full items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium transition ${
+                      active
+                        ? 'bg-mint-50 text-mint-700 ring-1 ring-mint-200'
+                        : 'text-slate-600 hover:bg-slate-100'
+                    }`}
+                  >
+                    <span className="w-4 shrink-0" />
+                    {isSeating ? (
+                      <Armchair size={16} className="shrink-0 text-slate-400" />
+                    ) : (
+                      <Puzzle size={16} className={`shrink-0 ${active ? 'text-mint-500' : 'text-slate-400'}`} />
+                    )}
+                    <span className="min-w-0 flex-1 truncate text-left">{tool.title}</span>
+                    {isSeating && <ExternalLink size={12} className="shrink-0 text-slate-300" />}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
         </div>
 
         <div className="mt-4">

@@ -1,12 +1,11 @@
-/** PC 사이드바 "나의 하루" 목록에 들어가는 항목 id. '설정'은 별도 그룹이라 포함하지 않는다. */
+/** PC 사이드바 "나의 하루" 목록에 들어가는 항목 id. '함께 만드는 도구함'과 '설정'은 별도 그룹이다. */
 export type SidebarItemId =
   | 'dashboard'
   | 'matrix'
   | 'memo'
   | 'school'
   | 'timetable'
-  | 'procurement'
-  | 'seating';
+  | 'procurement';
 
 export const DEFAULT_SIDEBAR_ORDER: SidebarItemId[] = [
   'dashboard',
@@ -15,7 +14,6 @@ export const DEFAULT_SIDEBAR_ORDER: SidebarItemId[] = [
   'school',
   'timetable',
   'procurement',
-  'seating',
 ];
 
 /**

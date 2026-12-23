@@ -1,5 +1,8 @@
 import type {
   CalendarInfo,
+  CommunityTool,
+  CommunityToolComment,
+  CommunityToolDetail,
   EventInput,
   ExtractedProductItem,
   FeatureRequest,
@@ -12,6 +15,7 @@ import type {
   School,
   SchoolScheduleItem,
   ServerStatus,
+  ToolCategory,
 } from '../types';
 
 export class ApiError extends Error {
@@ -195,4 +199,79 @@ export const api = {
 
   unvoteFeatureRequest: (id: string) =>
     request<{ ok: true }>(`/api/board/${encodeURIComponent(id)}/vote`, { method: 'DELETE' }),
+
+  // ── 함께 만드는 도구함 ──────────────────────────────────────────
+  listTools: () => request<{ tools: CommunityTool[]; isAdmin: boolean }>('/api/tools'),
+
+  getTool: (id: string) =>
+    request<{ tool: CommunityToolDetail; comments: CommunityToolComment[]; isAdmin: boolean }>(
+      `/api/tools/${encodeURIComponent(id)}`,
+    ),
+
+  createTool: (input: {
+    title: string;
+    description: string;
+    authorName: string;
+    category: ToolCategory;
+    htmlCode: string;
+    submitForReview: boolean;
+  }) => request<{ tool: CommunityTool }>('/api/tools', { method: 'POST', body: JSON.stringify(input) }),
+
+  updateTool: (
+    id: string,
+    input: {
+      title: string;
+      description: string;
+      authorName: string;
+      category: ToolCategory;
+      htmlCode: string;
+      submitForReview: boolean;
+    },
+  ) =>
+    request<{ tool: CommunityTool }>(`/api/tools/${encodeURIComponent(id)}`, {
+      method: 'PUT',
+      body: JSON.stringify(input),
+    }),
+
+  deleteTool: (id: string) =>
+    request<{ ok: true }>(`/api/tools/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+
+  reviewTool: (id: string, status: 'approved' | 'rejected', reviewNote?: string) =>
+    request<{ ok: true }>(`/api/tools/${encodeURIComponent(id)}/review`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status, reviewNote }),
+    }),
+
+  installTool: (id: string) =>
+    request<{ ok: true }>(`/api/tools/${encodeURIComponent(id)}/install`, { method: 'POST' }),
+
+  uninstallTool: (id: string) =>
+    request<{ ok: true }>(`/api/tools/${encodeURIComponent(id)}/install`, { method: 'DELETE' }),
+
+  likeTool: (id: string) =>
+    request<{ ok: true }>(`/api/tools/${encodeURIComponent(id)}/like`, { method: 'POST' }),
+
+  unlikeTool: (id: string) =>
+    request<{ ok: true }>(`/api/tools/${encodeURIComponent(id)}/like`, { method: 'DELETE' }),
+
+  createToolComment: (id: string, text: string, authorName?: string) =>
+    request<{ comment: CommunityToolComment }>(`/api/tools/${encodeURIComponent(id)}/comments`, {
+      method: 'POST',
+      body: JSON.stringify({ text, authorName }),
+    }),
+
+  deleteToolComment: (toolId: string, commentId: string) =>
+    request<{ ok: true }>(
+      `/api/tools/${encodeURIComponent(toolId)}/comments/${encodeURIComponent(commentId)}`,
+      { method: 'DELETE' },
+    ),
+
+  getToolData: (id: string) =>
+    request<{ data: Record<string, unknown> }>(`/api/tools/${encodeURIComponent(id)}/data`),
+
+  saveToolData: (id: string, data: Record<string, unknown>) =>
+    request<{ ok: true }>(`/api/tools/${encodeURIComponent(id)}/data`, {
+      method: 'PUT',
+      body: JSON.stringify({ data }),
+    }),
 };

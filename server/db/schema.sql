@@ -65,3 +65,62 @@ CREATE TABLE IF NOT EXISTS messenger_alerts (
   created_at timestamptz NOT NULL DEFAULT now(),
   UNIQUE (user_id, dedup_hash)
 );
+CREATE TABLE IF NOT EXISTS community_tools (
+  id text PRIMARY KEY,
+  author_user_id uuid REFERENCES users(id) ON DELETE SET NULL,
+  author_name text NOT NULL,
+  title text NOT NULL,
+  description text NOT NULL,
+  category text NOT NULL,
+  kind text NOT NULL DEFAULT 'html',
+  html_code text NOT NULL DEFAULT '',
+  status text NOT NULL DEFAULT 'draft',
+  review_note text,
+  version integer NOT NULL DEFAULT 1,
+  is_official boolean NOT NULL DEFAULT false,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS community_tool_installs (
+  tool_id text NOT NULL REFERENCES community_tools(id) ON DELETE CASCADE,
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  installed boolean NOT NULL DEFAULT true,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (tool_id, user_id)
+);
+CREATE TABLE IF NOT EXISTS community_tool_likes (
+  tool_id text NOT NULL REFERENCES community_tools(id) ON DELETE CASCADE,
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (tool_id, user_id)
+);
+CREATE TABLE IF NOT EXISTS community_tool_comments (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  tool_id text NOT NULL REFERENCES community_tools(id) ON DELETE CASCADE,
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  author_name text NOT NULL,
+  text text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS community_tool_data (
+  tool_id text NOT NULL REFERENCES community_tools(id) ON DELETE CASCADE,
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  data jsonb NOT NULL DEFAULT '{}'::jsonb,
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (tool_id, user_id)
+);
+-- Supabase 공개 API(anon 키)로 표를 읽고 쓰지 못하게 막는다. 앱 서버는 postgres
+-- 역할(RLS 무시)로 접속하므로 정책 없이 켜기만 해도 동작에 영향이 없다.
+ALTER TABLE users ENABLE ROW LEVEL SECURITY;
+ALTER TABLE google_tokens ENABLE ROW LEVEL SECURITY;
+ALTER TABLE app_state ENABLE ROW LEVEL SECURITY;
+ALTER TABLE procurement_requests ENABLE ROW LEVEL SECURITY;
+ALTER TABLE procurement_items ENABLE ROW LEVEL SECURITY;
+ALTER TABLE feature_requests ENABLE ROW LEVEL SECURITY;
+ALTER TABLE feature_request_votes ENABLE ROW LEVEL SECURITY;
+ALTER TABLE messenger_alerts ENABLE ROW LEVEL SECURITY;
+ALTER TABLE community_tools ENABLE ROW LEVEL SECURITY;
+ALTER TABLE community_tool_installs ENABLE ROW LEVEL SECURITY;
+ALTER TABLE community_tool_likes ENABLE ROW LEVEL SECURITY;
+ALTER TABLE community_tool_comments ENABLE ROW LEVEL SECURITY;
+ALTER TABLE community_tool_data ENABLE ROW LEVEL SECURITY;

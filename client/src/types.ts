@@ -8,7 +8,9 @@ export type ViewId =
   | 'settings'
   | 'overtime'
   | 'board'
-  | 'devlog';
+  | 'devlog'
+  | 'toolbox'
+  | 'tool';
 
 export type TodoCategory = '업무' | '교과' | '개인';
 
@@ -326,4 +328,45 @@ export interface FeatureRequest {
   voted: boolean; // 내가 투표했는지
   isMine: boolean; // 내가 쓴 글인지(삭제 버튼 노출용 — 실제 삭제 권한은 서버가 검사)
   completed: boolean; // 미요쌤(관리자)이 완료 처리했는지
+}
+
+
+export type ToolCategory = '수업' | '담임' | '행정' | '생활';
+export type ToolKind = 'html' | 'builtin-seating';
+export type ToolStatus = 'draft' | 'pending' | 'approved' | 'rejected';
+
+/** "함께 만드는 도구함"의 도구 요약 카드 */
+export interface CommunityTool {
+  id: string;
+  authorName: string;
+  title: string;
+  description: string;
+  category: ToolCategory;
+  kind: ToolKind;
+  status: ToolStatus;
+  reviewNote?: string | null;
+  version: number;
+  isOfficial: boolean;
+  createdAt: string;
+  updatedAt: string;
+  isMine: boolean;
+  installCount: number;
+  installed: boolean;
+  likeCount: number;
+  liked: boolean;
+  commentCount: number;
+}
+
+/** 단일 도구 실행·상세 조회 시 내려오는 전체 데이터(HTML 소스 포함) */
+export interface CommunityToolDetail extends CommunityTool {
+  htmlCode: string;
+}
+
+export interface CommunityToolComment {
+  id: string;
+  toolId: string;
+  authorName: string;
+  text: string;
+  createdAt: string;
+  isMine: boolean;
 }

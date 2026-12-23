@@ -1,0 +1,74 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import {
+  BUILTIN_SEATING_ID,
+  MAX_HTML_BYTES,
+  MAX_TOOL_DATA_BYTES,
+  OFFICIAL_TOOLS,
+  scanToolHtml,
+  validateToolData,
+  validateToolSubmission,
+} from './communityTools.js';
+
+test('공식 기본 도구는 스마트 자리배치 1건만 포함된다', () => {
+  assert.equal(OFFICIAL_TOOLS.length, 1);
+  assert.equal(OFFICIAL_TOOLS[0].id, BUILTIN_SEATING_ID);
+});
+
+test('인라인 스타일·스크립트와 window.miyo만 쓰는 안전한 HTML은 통과한다', () => {
+  const safe = '<!doctype html><html><head><style>body{color:#222}</style></head><body><script>window.miyo.load();</script></body></html>';
+  assert.deepEqual(scanToolHtml(safe), []);
+});
+
+test('외부 스크립트·네트워크 통신·쿠키 접근·iframe은 보안 검사에서 차단한다', () => {
+  assert.ok(scanToolHtml('<script src="https://cdn.example.com/a.js"></script>').length > 0);
+  assert.ok(scanToolHtml('<link rel="stylesheet" href="https://fonts.googleapis.com/css2">').length > 0);
+  assert.ok(scanToolHtml('<script>fetch("https://evil.test")</script>').length > 0);
+  assert.ok(scanToolHtml('<script>console.log(document.cookie)</script>').length > 0);
+  assert.ok(scanToolHtml('<script>window.open("https://evil.test")</script>').length > 0);
+  assert.ok(scanToolHtml('<iframe src="https://evil.test"></iframe>').length > 0);
+});
+
+test('500KB를 넘는 HTML 파일은 거부한다', () => {
+  const huge = '<html><body>' + 'a'.repeat(MAX_HTML_BYTES + 10) + '</body></html>';
+  assert.ok(scanToolHtml(huge)[0].includes('500KB'));
+});
+
+test('validateToolSubmission은 필수 입력과 분류를 검증한다', () => {
+  const bad = validateToolSubmission({
+    title: '',
+    description: '설명',
+    authorName: '미요쌤',
+    category: '수업',
+    htmlCode: '<div>ok</div>',
+  });
+  assert.equal(bad.ok, false);
+
+  const badCat = validateToolSubmission({
+    title: '체크표',
+    description: '설명',
+    authorName: '미요쌤',
+    category: '없는분류',
+    htmlCode: '<div>ok</div>',
+  });
+  assert.equal(badCat.ok, false);
+
+  const ok = validateToolSubmission({
+    title: '  수행평가 체크표  ',
+    description: '  반별 제출 여부 확인  ',
+    authorName: '  물리쌤  ',
+    category: '수업',
+    htmlCode: '<div>안전한 도구</div>',
+  });
+  assert.equal(ok.ok, true);
+  assert.equal(ok.value.title, '수행평가 체크표');
+  assert.equal(ok.value.authorName, '물리쌤');
+});
+
+test('validateToolData는 객체 여부와 100KB 상한을 검증한다', () => {
+  assert.equal(validateToolData(null).ok, false);
+  assert.equal(validateToolData([1, 2]).ok, false);
+  assert.equal(validateToolData({ ok: true }).ok, true);
+  const big = { text: 'x'.repeat(MAX_TOOL_DATA_BYTES + 50) };
+  assert.equal(validateToolData(big).ok, false);
+});

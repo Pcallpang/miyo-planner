@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   Armchair,
+  Blocks,
   ClipboardPaste,
+  ExternalLink,
   FileSpreadsheet,
   History,
   LogOut,
   MessageCircle,
+  Puzzle,
   Settings,
   Sparkles,
   Table,
@@ -15,14 +18,14 @@ import { api } from '../lib/api';
 import { useApp } from '../context/AppContext';
 import { useDevLogUnread } from '../lib/devLogSeen';
 import NewBadge from './NewBadge';
-import type { ViewId } from '../types';
+import type { CommunityTool, ViewId } from '../types';
 
-/** 자리배치 앱 주소 — 서버가 내려주지 못했을 때의 폴백. */
-const SEATING_FALLBACK_URL = 'https://sn-aseating.vercel.app';
 const DURATION = 300; // ms — transition duration과 동일
 
 interface Props {
   onNavigate: (v: ViewId) => void;
+  onOpenTool: (tool: CommunityTool) => void;
+  installedTools: CommunityTool[];
   onClose: () => void;
   onOpenNote: () => void;
   onOpenMessengerAlerts: () => void;
@@ -32,12 +35,14 @@ interface Props {
 /** 하단 탭바의 "더보기"를 누르면 아래에서 올라오는 시트. */
 export default function MoreSheet({
   onNavigate,
+  onOpenTool,
+  installedTools,
   onClose,
   onOpenNote,
   onOpenMessengerAlerts,
   messengerAlertCount,
 }: Props) {
-  const { status, refreshStatus, showToast } = useApp();
+  const { status, refreshStatus } = useApp();
   const devLogUnread = useDevLogUnread();
   const [open, setOpen] = useState(false);
 
@@ -62,27 +67,6 @@ export default function MoreSheet({
   async function logout() {
     await api.logout();
     await refreshStatus();
-    close();
-  }
-
-  /** Sidebar.tsx의 openSeating()과 동일한 로직 — 팝업 차단을 피하려면 클릭 핸들러 안에서 동기적으로 탭을 먼저 연다. */
-  async function openSeating() {
-    const win = window.open('', '_blank');
-    function go(url: string) {
-      if (!win) {
-        window.open(url, '_blank', 'noopener');
-        return;
-      }
-      win.location.replace(url);
-      win.opener = null;
-    }
-    try {
-      const { idToken, appUrl } = await api.seatingToken();
-      go(`${appUrl}/seating_1.html#gt=${encodeURIComponent(idToken)}`);
-    } catch (e) {
-      showToast('info', e instanceof Error ? e.message : '자동 로그인에 실패해 로그인 화면으로 이동합니다.');
-      go(SEATING_FALLBACK_URL);
-    }
     close();
   }
 
@@ -153,12 +137,33 @@ export default function MoreSheet({
             품의서 작성
           </button>
           <button
-            onClick={() => void openSeating()}
+            onClick={() => navigate('toolbox')}
             className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-slate-600 hover:bg-slate-100"
           >
-            <Armchair size={18} className="text-slate-400" />
-            스마트 자리배치
+            <Blocks size={18} className="text-mint-500" />
+            함께 만드는 도구함
           </button>
+          {installedTools.map((tool) => {
+            const isSeating = tool.kind === 'builtin-seating';
+            return (
+              <button
+                key={tool.id}
+                onClick={() => {
+                  onOpenTool(tool);
+                  close();
+                }}
+                className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 pl-6 text-sm font-medium text-slate-600 hover:bg-slate-100"
+              >
+                {isSeating ? (
+                  <Armchair size={17} className="text-slate-400" />
+                ) : (
+                  <Puzzle size={17} className="text-slate-400" />
+                )}
+                <span className="truncate">{tool.title}</span>
+                {isSeating && <ExternalLink size={13} className="ml-auto text-slate-300" />}
+              </button>
+            );
+          })}
           <a
             href="https://미요랩.kr"
             target="_blank"

@@ -16,6 +16,9 @@ import { useCompletedTodoPurge } from './hooks/useCompletedTodoPurge';
 import { useMessengerAlerts } from './hooks/useMessengerAlerts';
 import { useReminders } from './hooks/useReminders';
 import { useTodoReminders } from './hooks/useTodoReminders';
+import { useToolbox } from './hooks/useToolbox';
+import ToolRunnerView from './components/tools/ToolRunnerView';
+import ToolboxView from './views/ToolboxView';
 import { useLocalStorage } from './lib/storage';
 import BoardView from './views/BoardView';
 import DashboardView from './views/DashboardView';
@@ -27,7 +30,7 @@ import ProcurementView from './views/ProcurementView';
 import SchoolView from './views/SchoolView';
 import SettingsView from './views/SettingsView';
 import TimetableView from './views/TimetableView';
-import type { ViewId } from './types';
+import type { CommunityTool, ViewId } from './types';
 
 const TOAST_STYLES = {
   success: { icon: CheckCircle2, cls: 'bg-mint-600 text-white' },
@@ -36,10 +39,11 @@ const TOAST_STYLES = {
 } as const;
 
 /** 하단 탭바에 자리가 없어 "더보기" 시트로 들어가는 화면들. */
-const MORE_VIEWS: ViewId[] = ['timetable', 'procurement', 'settings', 'board', 'devlog'];
+const MORE_VIEWS: ViewId[] = ['timetable', 'procurement', 'toolbox', 'tool', 'settings', 'board', 'devlog'];
 
 export default function App() {
   const [view, setView] = useState<ViewId>('dashboard');
+  const [activeToolId, setActiveToolId] = useState<string | null>(null);
   const [noteOpen, setNoteOpen] = useState(false);
   const [alertsOpen, setAlertsOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
@@ -63,6 +67,16 @@ export default function App() {
     setSeenWhatsNew(WHATS_NEW_VERSION);
   }
   const { alerts: messengerAlerts, refresh: refreshMessengerAlerts } = useMessengerAlerts(Boolean(status?.authenticated));
+  const toolbox = useToolbox(Boolean(status?.authenticated));
+
+  function openCommunityTool(tool: CommunityTool) {
+    if (tool.kind === 'builtin-seating') {
+      void toolbox.openSeating();
+      return;
+    }
+    setActiveToolId(tool.id);
+    setView('tool');
+  }
 
   useReminders(events, settings.reminderMinutes);
   useTodoReminders(data.todos, settings.reminderMinutes > 0);
@@ -76,6 +90,10 @@ export default function App() {
   return (
     <div className="flex min-h-screen">
       <Sidebar
+        activeToolId={activeToolId}
+        onOpenTool={openCommunityTool}
+        installedTools={toolbox.installedTools}
+        pendingToolCount={toolbox.pendingCount}
         view={view}
         onNavigate={setView}
         onOpenNote={() => setNoteOpen(true)}
@@ -101,6 +119,29 @@ export default function App() {
           {view === 'overtime' && <OvertimeView />}
           {view === 'procurement' && <ProcurementView />}
           {view === 'settings' && <SettingsView onOpenGuide={openGuide} />}
+          {view === 'toolbox' && (
+            <ToolboxView
+              tools={toolbox.tools}
+              isAdmin={toolbox.isAdmin}
+              pendingCount={toolbox.pendingCount}
+              loading={toolbox.loading}
+              onRefresh={toolbox.refresh}
+              onToggleInstall={toolbox.toggleInstall}
+              onToggleLike={toolbox.toggleLike}
+              onOpenTool={openCommunityTool}
+            />
+          )}
+          {view === 'tool' && activeToolId && (
+            <ToolRunnerView
+              toolId={activeToolId}
+              onBackToToolbox={() => {
+                setActiveToolId(null);
+                setView('toolbox');
+              }}
+              onToggleLike={toolbox.toggleLike}
+              onToggleInstall={toolbox.toggleInstall}
+            />
+          )}
           {view === 'board' && <BoardView />}
           {view === 'devlog' && <DevLogView />}
         </main>
@@ -124,6 +165,8 @@ export default function App() {
 
       {moreOpen && (
         <MoreSheet
+          onOpenTool={openCommunityTool}
+          installedTools={toolbox.installedTools}
           onNavigate={setView}
           onClose={() => setMoreOpen(false)}
           onOpenNote={() => setNoteOpen(true)}
