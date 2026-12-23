@@ -1,5 +1,5 @@
 import { useState, type Dispatch, type SetStateAction } from 'react';
-import { AlarmClock, ChevronDown, ChevronRight, Coins, PiggyBank, Pencil, Plus, Sunrise, Sunset, Trash2 } from 'lucide-react';
+import { AlarmClock, AlertTriangle, ChevronDown, ChevronRight, Coins, PiggyBank, Pencil, Plus, Sunrise, Sunset, Trash2 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import EmptyMiyo from '../EmptyMiyo';
 import OvertimeMonthModal from '../OvertimeMonthModal';
@@ -8,7 +8,6 @@ import {
   buildMorningPunchLog,
   countedMinutesForLog,
   cumulativePay,
-  durationMinutes,
   estimatedPay,
   formatDuration,
   monthlyCappedTotalMinutes,
@@ -54,6 +53,8 @@ export default function OvertimeCard({ logs, setLogs, onAdd, onEdit }: Props) {
   const [showEarnedHistory, setShowEarnedHistory] = useState(false);
   /** 월 줄을 눌러 일자별 내역 팝업으로 보고 있는 달. */
   const [monthDetail, setMonthDetail] = useState<MonthlyPay | null>(null);
+  /** 17:50 안내 배너를 이번 화면에서 닫았는지(실제 17:50 퇴근 학교를 위한 배려). */
+  const [dismissed1750Notice, setDismissed1750Notice] = useState(false);
 
   const now = new Date();
   const monthLogs = logs
@@ -107,7 +108,7 @@ export default function OvertimeCard({ logs, setLogs, onAdd, onEdit }: Props) {
       return;
     }
     setLogs((prev) => [...prev, log]);
-    showToast('success', `저녁 초근을 기록했습니다. (${formatDuration(durationMinutes(log))})`);
+    showToast('success', `저녁 초근을 기록했습니다. (${log.startTime}~${log.endTime})`);
   }
 
   function saveRate() {
@@ -305,10 +306,43 @@ export default function OvertimeCard({ logs, setLogs, onAdd, onEdit }: Props) {
             }}
             className="underline-offset-2 hover:text-mint-600 hover:underline"
           >
-            저녁 {settings.eveningOvertimeStartTime}부터 계산 (수정)
+            저녁 정규 퇴근 {settings.eveningOvertimeStartTime}부터 계산 · 1시간 자동 공제 (수정)
           </button>
         )}
       </div>
+
+      {settings.eveningOvertimeStartTime === '17:50' && !dismissed1750Notice && !editingEveningStart && (
+        <div className="mb-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs text-amber-800">
+          <div className="flex items-start gap-2">
+            <AlertTriangle size={14} className="mt-0.5 shrink-0 text-amber-600" />
+            <div className="min-w-0 flex-1">
+              <p className="font-semibold">저녁 시작 시각이 17:50으로 되어 있어요</p>
+              <p className="mt-0.5 leading-relaxed text-amber-700">
+                1시간 공제가 자동으로 빠져서, 17:50이면 1시간이 한 번 더 빠질 수 있어요. 정규 퇴근이 16:50이라면 아래 버튼으로 바꿔 주세요.
+              </p>
+              <div className="mt-2 flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSettings((prev) => ({ ...prev, eveningOvertimeStartTime: '16:50' }));
+                    showToast('success', '저녁 시작 시각을 16:50으로 바꿨습니다.');
+                  }}
+                  className="rounded-lg bg-amber-600 px-2.5 py-1 font-semibold text-white transition hover:bg-amber-700"
+                >
+                  16:50으로 바꾸기
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDismissed1750Notice(true)}
+                  className="px-1.5 py-1 text-amber-700 hover:underline"
+                >
+                  유지
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* 이번 달 기록 목록 */}
       <ul className="mb-3 max-h-56 space-y-1.5 overflow-y-auto">

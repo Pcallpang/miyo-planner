@@ -11,7 +11,7 @@ const DEFAULT_SETTINGS = {
   reminderMinutes: 10,
   overtimeHourlyRate: 0,
   morningOvertimeEndTime: '08:50',
-  eveningOvertimeStartTime: '17:50',
+  eveningOvertimeStartTime: '16:50',
   colorTheme: 'mint',
 };
 

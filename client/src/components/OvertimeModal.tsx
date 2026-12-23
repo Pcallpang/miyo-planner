@@ -98,6 +98,9 @@ export default function OvertimeModal({ editing, defaultDate, onClose, onSave }:
               <input type="time" className={inputCls} value={endTime} onChange={(e) => setEndTime(e.target.value)} />
             </div>
           </div>
+          <p className="-mt-2 text-xs text-slate-400">
+            하루 합계에서 1시간 공제가 자동 반영되므로 실제 출근·퇴근 시각을 그대로 입력해 주세요.
+          </p>
 
           <div>
             <label className={labelCls}>방과후 차감 (선택, 분)</label>

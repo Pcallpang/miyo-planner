@@ -57,3 +57,9 @@ test('계정별 안내 진행 상태를 저장하고 다른 설정 저장에도 
   assert.deepEqual(mergeAppState(state, { todos: [] }).onboarding, progress);
   assert.equal(mergeAppState(state, { onboarding: { ...progress, completed: true } }).onboarding.completed, true);
 });
+
+test('기본 저녁 초과근무 시작 시각은 1시간 자동 공제 기준인 16:50이다', () => {
+  const s = defaultAppState();
+  assert.equal(s.settings.morningOvertimeEndTime, '08:50');
+  assert.equal(s.settings.eveningOvertimeStartTime, '16:50');
+});
