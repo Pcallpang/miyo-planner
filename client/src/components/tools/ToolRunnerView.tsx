@@ -110,7 +110,7 @@ export default function ToolRunnerView({ toolId, onBackToToolbox, onToggleLike, 
               </span>
               <span>·</span>
               <span className="inline-flex items-center gap-1 text-mint-600">
-                <ShieldCheck size={12} /> 안전 격리 실행 중
+                <ShieldCheck size={12} /> 안전 격리 실행 중 · 학생 주민번호·연락처 등 민감 개인정보 입력 주의
               </span>
             </p>
           </div>
@@ -135,7 +135,7 @@ export default function ToolRunnerView({ toolId, onBackToToolbox, onToggleLike, 
               onClick={() => void handleRemove()}
               className="inline-flex items-center gap-1 rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-500 transition hover:border-rose-200 hover:text-rose-500"
             >
-              <Trash2 size={13} /> 내 도구에서 빼기
+              <Trash2 size={13} /> 내 플래너에서 빼기
             </button>
           )}
         </div>

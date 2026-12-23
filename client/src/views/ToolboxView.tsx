@@ -11,6 +11,7 @@ import {
   FileSpreadsheet,
   Heart,
   MessageSquare,
+  Minus,
   Pencil,
   Play,
   Plus,
@@ -398,11 +399,10 @@ export default function ToolboxView({
             {tool.installed ? (
               <button
                 type="button"
-                onClick={() => onOpenTool(tool)}
-                className="inline-flex items-center gap-1 rounded-xl bg-mint-500 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-mint-600"
+                onClick={() => void onToggleInstall(tool)}
+                className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600"
               >
-                {isSeating ? <ExternalLink size={12} /> : <Play size={12} />}
-                열기
+                <Minus size={13} /> 내 플래너에서 빼기
               </button>
             ) : (
               <button
@@ -452,6 +452,14 @@ export default function ToolboxView({
         >
           <Sparkles size={15} /> 내 도구 만들기 · 올리기
         </button>
+      </div>
+
+      {/* 보안 및 개인정보 안내 */}
+      <div className="mb-4 flex items-start gap-2 rounded-xl border border-mint-100 bg-mint-50/50 px-3.5 py-2.5 text-xs text-slate-600">
+        <ShieldCheck size={15} className="mt-0.5 shrink-0 text-mint-600" />
+        <p>
+          모든 도구는 구글 계정·API 키와 분리된 안전 상자에서 실행돼요. 다만 학생 주민번호·연락처 같은 민감한 개인정보는 도구 안에 입력하지 말아 주세요.
+        </p>
       </div>
 
       {/* 상단 탭 */}
@@ -828,7 +836,7 @@ export default function ToolboxView({
                           }}
                           className="rounded-xl border border-slate-200 px-3 py-2 text-xs font-medium text-slate-500 hover:border-rose-200 hover:text-rose-500"
                         >
-                          내 도구함에서 빼기
+                          내 플래너에서 빼기
                         </button>
                       </>
                     ) : (

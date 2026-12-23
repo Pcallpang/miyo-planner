@@ -31,6 +31,8 @@ test('외부 스크립트·네트워크 통신·쿠키 접근·iframe은 보안 
   assert.ok(scanToolHtml('<script>console.log(document.cookie)</script>').length > 0);
   assert.ok(scanToolHtml('<script>window.open("https://evil.test")</script>').length > 0);
   assert.ok(scanToolHtml('<iframe src="https://evil.test"></iframe>').length > 0);
+  assert.ok(scanToolHtml('<form action="https://evil.test/steal" method="post"></form>').length > 0);
+  assert.ok(scanToolHtml('<base href="https://evil.test/">').length > 0);
 });
 
 test('500KB를 넘는 HTML 파일은 거부한다', () => {

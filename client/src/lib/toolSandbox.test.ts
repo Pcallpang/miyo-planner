@@ -29,4 +29,9 @@ describe('buildSandboxedToolHtml', () => {
     expect(out).toContain('--miyo-accent:#14b8a6');
     expect(out).not.toContain('evil.test');
   });
+
+  test('CSP에 외부 폼 전송과 base-uri 차단이 포함된다', () => {
+    expect(SANDBOX_CSP).toContain("form-action 'none'");
+    expect(SANDBOX_CSP).toContain("base-uri 'none'");
+  });
 });

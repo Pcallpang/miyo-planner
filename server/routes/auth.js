@@ -4,39 +4,54 @@ import {
   isDesktopGoogleConfigured, createDesktopOAuthClient,
 } from '../lib/google.js';
 import { upsertUser, deleteUserTokens } from '../lib/db.js';
-import { makeSessionToken, sessionUserId } from '../lib/auth.js';
+import { makeSessionToken, sessionUserId, parseCookies, makeOAuthState, verifyOAuthState } from '../lib/auth.js';
 import { clientUrl, isSecureOrigin } from '../lib/urls.js';
 
 const router = Router();
+const OAUTH_STATE_COOKIE = 'oauth_state';
 
-function setSessionCookie(res, userId) {
+function buildSessionCookie(userId) {
   const parts = [`session=${makeSessionToken(userId)}`, 'HttpOnly', 'Path=/', 'SameSite=Lax',
     `Max-Age=${30 * 24 * 60 * 60}`];
   if (isSecureOrigin()) parts.push('Secure');
-  res.setHeader('Set-Cookie', parts.join('; '));
+  return parts.join('; ');
+}
+
+function buildOAuthStateCookie(state, maxAge = 600) {
+  const parts = [`${OAUTH_STATE_COOKIE}=${state}`, 'HttpOnly', 'Path=/', 'SameSite=Lax', `Max-Age=${maxAge}`];
+  if (isSecureOrigin()) parts.push('Secure');
+  return parts.join('; ');
 }
 
 router.get('/url', (req, res) => {
   if (!isGoogleConfigured()) return res.status(503).json({ error: '구글 OAuth 키가 설정되지 않았습니다.' });
+  const state = makeOAuthState();
+  res.setHeader('Set-Cookie', buildOAuthStateCookie(state, 600));
   const url = createOAuthClient().generateAuthUrl({
-    access_type: 'offline', prompt: 'consent', scope: SCOPES,
+    access_type: 'offline', prompt: 'consent', scope: SCOPES, state,
   });
   res.json({ url });
 });
 
 router.get('/google/callback', async (req, res) => {
-  const { code, error } = req.query;
-  if (error || !code) return res.redirect(`${clientUrl()}/?auth=error`);
+  const { code, error, state } = req.query;
+  const expectedState = parseCookies(req.headers.cookie)[OAUTH_STATE_COOKIE];
+  const clearStateCookie = buildOAuthStateCookie('', 0);
+  if (error || !code || !verifyOAuthState(expectedState, typeof state === 'string' ? state : '')) {
+    res.setHeader('Set-Cookie', clearStateCookie);
+    return res.redirect(`${clientUrl()}/?auth=error`);
+  }
   try {
     const { tokens } = await createOAuthClient().getToken(String(code));
     const { sub, email, name } = profileFromIdToken(tokens.id_token);
     if (!sub) throw new Error('id_token 없음');
     const user = await upsertUser({ googleSub: sub, email, name });
     await saveTokensForUser(user.id, tokens);
-    setSessionCookie(res, user.id);
+    res.setHeader('Set-Cookie', [buildSessionCookie(user.id), clearStateCookie]);
     res.redirect(`${clientUrl()}/?auth=success`);
   } catch (e) {
     console.error('[auth] 로그인 실패:', e.message);
+    res.setHeader('Set-Cookie', clearStateCookie);
     res.redirect(`${clientUrl()}/?auth=error`);
   }
 });

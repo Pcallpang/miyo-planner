@@ -53,7 +53,7 @@ export function useToolbox(enabled: boolean) {
       try {
         if (next) await api.installTool(tool.id);
         else await api.uninstallTool(tool.id);
-        showToast('success', next ? `"${tool.title}"을(를) 내 도구함에 추가했습니다.` : `"${tool.title}"을(를) 내 도구함에서 뺐습니다.`);
+        showToast('success', next ? `"${tool.title}"을(를) 내 플래너에 추가했습니다.` : `"${tool.title}"을(를) 내 플래너에서 뺐습니다.`);
       } catch (e) {
         setTools((prev) =>
           prev.map((t) =>

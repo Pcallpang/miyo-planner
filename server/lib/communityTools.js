@@ -43,6 +43,14 @@ const SECURITY_RULES = [
     pattern: /<meta\b[^>]*http-equiv\s*=\s*['"]?\s*refresh/i,
     reason: '자동 페이지 이동(meta refresh) 태그는 사용할 수 없습니다.',
   },
+  {
+    pattern: /<form\b[^>]*\baction\s*=\s*['"]?\s*(?:https?:|\/\/)/i,
+    reason: '외부 주소로 데이터를 전송하는 폼(<form action="https://...">)은 보안상 사용할 수 없습니다.',
+  },
+  {
+    pattern: /<\s*base\b[^>]*\bhref\s*=/i,
+    reason: '기준 주소를 바꾸는 태그(<base href>)는 보안상 사용할 수 없습니다.',
+  },
 ];
 
 /** 단일 HTML 소스를 검사해 위반 사유 배열을 돌려준다(빈 배열이면 통과). */

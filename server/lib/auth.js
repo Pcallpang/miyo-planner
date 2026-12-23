@@ -46,3 +46,17 @@ export function sessionUserId(req) {
   const session = verifySessionToken(parseCookies(req.headers.cookie).session);
   return session ? session.userId : null;
 }
+
+/** OAuth 로그인 CSRF 방어용 일회용 state 생성 */
+export function makeOAuthState() {
+  return crypto.randomBytes(24).toString('base64url');
+}
+
+/** 쿠키에 저장해 둔 state와 콜백으로 돌아온 state를 안전하게 비교 */
+export function verifyOAuthState(expected, actual) {
+  if (typeof expected !== 'string' || typeof actual !== 'string') return false;
+  if (!expected || expected.length < 16) return false;
+  const a = Buffer.from(expected);
+  const b = Buffer.from(actual);
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}

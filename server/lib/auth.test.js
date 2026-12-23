@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { makeSessionToken, verifySessionToken, parseCookies } from './auth.js';
+import { makeSessionToken, verifySessionToken, parseCookies, makeOAuthState, verifyOAuthState } from './auth.js';
 
 process.env.SESSION_SECRET = 'test-session-secret';
 
@@ -25,4 +25,12 @@ test('형식오류/빈 토큰은 null', () => {
 
 test('쿠키 파싱', () => {
   assert.deepEqual(parseCookies('session=abc; x=1'), { session: 'abc', x: '1' });
+});
+
+test('OAuth state 생성과 비교 검증', () => {
+  const state = makeOAuthState();
+  assert.equal(verifyOAuthState(state, state), true);
+  assert.equal(verifyOAuthState(state, state + 'x'), false);
+  assert.equal(verifyOAuthState('', ''), false);
+  assert.equal(verifyOAuthState(undefined, state), false);
 });
