@@ -10,6 +10,7 @@ import {
   Eye,
   FileSpreadsheet,
   Heart,
+  HelpCircle,
   MessageSquare,
   Minus,
   Pencil,
@@ -27,8 +28,11 @@ import {
 } from 'lucide-react';
 import SlidePanel from '../components/SlidePanel';
 import ToolSandboxFrame from '../components/tools/ToolSandboxFrame';
+import ToolboxCreateGuide from '../components/tools/ToolboxCreateGuide';
+import { TOOLBOX_CREATE_GUIDE_STORAGE_KEY } from '../components/tools/toolboxCreateGuideSteps';
 import EmptyMiyo from '../components/EmptyMiyo';
 import { api, ApiError } from '../lib/api';
+import { useLocalStorage } from '../lib/storage';
 import { TOOL_AI_PROMPT } from '../lib/toolSandbox';
 import { useApp } from '../context/AppContext';
 import type {
@@ -102,6 +106,16 @@ export default function ToolboxView({
   const [submitting, setSubmitting] = useState(false);
   const [formIssues, setFormIssues] = useState<string[]>([]);
   const [copiedPrompt, setCopiedPrompt] = useState(false);
+  const [seenCreateGuide, setSeenCreateGuide] = useLocalStorage(TOOLBOX_CREATE_GUIDE_STORAGE_KEY, '');
+  const [manualCreateGuideOpen, setManualCreateGuideOpen] = useState(false);
+
+  const showCreateGuide =
+    tab === 'create' && !editingId && (manualCreateGuideOpen || seenCreateGuide !== '1');
+
+  function closeCreateGuide() {
+    setSeenCreateGuide('1');
+    setManualCreateGuideOpen(false);
+  }
 
   // 상세 조회
   useEffect(() => {
@@ -540,7 +554,7 @@ export default function ToolboxView({
       {/* 탭 2: AI로 만들기 & 올리기 */}
       {tab === 'create' && (
         <div className="space-y-5">
-          <section className="rounded-2xl bg-mint-50/70 p-5 ring-1 ring-mint-200/70">
+          <section id="toolbox-create-prompt" className="rounded-2xl bg-mint-50/70 p-5 ring-1 ring-mint-200/70">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <h3 className="flex items-center gap-1.5 text-sm font-bold text-mint-800">
@@ -552,18 +566,27 @@ export default function ToolboxView({
                   <li>3. 받은 파일을 아래에 올리면 <strong>내 플래너에 바로 장착</strong>되고, 원하면 장터 공개도 신청할 수 있어요!</li>
                 </ol>
               </div>
-              <button
-                type="button"
-                onClick={() => void copyAiPrompt()}
-                className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-mint-600 px-4 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-mint-700"
-              >
-                {copiedPrompt ? <Check size={14} /> : <Copy size={14} />}
-                {copiedPrompt ? '주문서 복사됨!' : 'AI 주문서 복사'}
-              </button>
+              <div className="flex shrink-0 flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setManualCreateGuideOpen(true)}
+                  className="inline-flex items-center gap-1 rounded-xl border border-mint-300 bg-white px-3 py-2.5 text-xs font-semibold text-mint-700 transition hover:bg-mint-50"
+                >
+                  <HelpCircle size={14} /> 만드는 법 다시 보기
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void copyAiPrompt()}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-mint-600 px-4 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-mint-700"
+                >
+                  {copiedPrompt ? <Check size={14} /> : <Copy size={14} />}
+                  {copiedPrompt ? '주문서 복사됨!' : 'AI 주문서 복사'}
+                </button>
+              </div>
             </div>
           </section>
 
-          <section className="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-100">
+          <section id="toolbox-create-form" className="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-100">
             <div className="mb-4 flex items-center justify-between">
               <h3 className="text-base font-bold text-slate-800">
                 {editingId ? '내가 만든 도구 수정' : '새 도구 올리기'}
@@ -669,7 +692,7 @@ export default function ToolboxView({
               </div>
             )}
 
-            <div className="mt-5 flex flex-wrap justify-end gap-2">
+            <div id="toolbox-create-actions" className="mt-5 flex flex-wrap justify-end gap-2">
               <button
                 type="button"
                 disabled={submitting}
@@ -688,6 +711,14 @@ export default function ToolboxView({
               </button>
             </div>
           </section>
+
+          {showCreateGuide && (
+            <ToolboxCreateGuide
+              copiedPrompt={copiedPrompt}
+              onCopyPrompt={copyAiPrompt}
+              onClose={closeCreateGuide}
+            />
+          )}
         </div>
       )}
 
