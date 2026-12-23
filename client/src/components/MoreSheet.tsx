@@ -181,7 +181,7 @@ export default function MoreSheet({
             className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-slate-600 hover:bg-slate-100"
           >
             <Sparkles size={18} className="text-slate-400" />
-            미요쌤과 함께 개발해요
+            미요쌤과 함께 개발해요!
           </button>
           <button
             onClick={() => navigate('devlog')}

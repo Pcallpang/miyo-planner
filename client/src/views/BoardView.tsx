@@ -14,7 +14,7 @@ function sortRequests(list: FeatureRequest[]): FeatureRequest[] {
   return [...list].sort((a, b) => b.votes - a.votes || a.createdAt.localeCompare(b.createdAt));
 }
 
-/** "미요쌤과 함께 개발해요" — 모든 로그인 사용자가 함께 보는 기능 요청 게시판. 다른
+/** "미요쌤과 함께 개발해요!" — 모든 로그인 사용자가 함께 보는 기능 요청 게시판. 다른
  *  화면과 달리 1인 전용 AppData가 아니라 전용 API(/api/board)로 직접 조회·등록한다. */
 export default function BoardView() {
   const { showToast } = useApp();
@@ -99,7 +99,7 @@ export default function BoardView() {
       <div className="mb-5">
         <h2 className="flex items-center gap-2 text-lg font-bold text-slate-800">
           <Sparkles size={18} className="text-mint-500" />
-          미요쌤과 함께 개발해요
+          미요쌤과 함께 개발해요!
         </h2>
         <p className="mt-0.5 text-xs text-slate-400">
           투표(원해요)가 많은 요청부터 먼저 개발해요. 다른 선생님이 올린 요청에도 투표할 수 있어요.

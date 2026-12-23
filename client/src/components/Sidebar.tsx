@@ -106,7 +106,7 @@ export default function Sidebar({ view, onNavigate, onOpenNote, onOpenMessengerA
   }
 
   return (
-    <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r border-slate-200/70 bg-white/80 backdrop-blur lg:flex">
+    <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-slate-200/70 bg-white/80 backdrop-blur lg:flex">
       <div className="flex items-center gap-2.5 px-6 pt-6 pb-4">
         <img src="/miyo.png" alt="미요" width={36} height={36} className="shrink-0" draggable={false} />
         <span className="text-lg font-bold tracking-tight text-mint-700">미요 플래너</span>
@@ -194,7 +194,7 @@ export default function Sidebar({ view, onNavigate, onOpenNote, onOpenMessengerA
                 {/* '나의 하루' 목록의 손잡이 칸과 같은 폭을 비워 아이콘 줄을 맞춘다 */}
                 <span className="w-4 shrink-0" />
                 <Settings size={17} className={`shrink-0 ${view === 'settings' ? 'text-mint-500' : 'text-slate-400'}`} />
-                환경 설정
+                <span className="whitespace-nowrap">환경 설정</span>
               </button>
             </li>
             <li>
@@ -208,7 +208,7 @@ export default function Sidebar({ view, onNavigate, onOpenNote, onOpenMessengerA
               >
                 <span className="w-4 shrink-0" />
                 <Sparkles size={17} className={`shrink-0 ${view === 'board' ? 'text-mint-500' : 'text-slate-400'}`} />
-                미요쌤과 함께 개발해요
+                <span className="whitespace-nowrap">미요쌤과 함께 개발해요!</span>
               </button>
             </li>
             <li>
@@ -222,7 +222,7 @@ export default function Sidebar({ view, onNavigate, onOpenNote, onOpenMessengerA
               >
                 <span className="w-4 shrink-0" />
                 <History size={17} className={`shrink-0 ${view === 'devlog' ? 'text-mint-500' : 'text-slate-400'}`} />
-                미요쌤의 개발 노트
+                <span className="whitespace-nowrap">미요쌤의 개발 노트</span>
                 {devLogUnread && <NewBadge />}
               </button>
             </li>
