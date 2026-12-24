@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { format } from 'date-fns';
 import { ko } from 'date-fns/locale';
-import { LogIn, Plus, Snowflake } from 'lucide-react';
+import { LogIn, Maximize, Minimize, Plus, Snowflake } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { useData } from '../context/DataContext';
 import { useSeasonal } from '../context/SeasonalContext';
@@ -32,12 +32,38 @@ function phaseLabel(now: Date, periodTimes: PeriodTime[], count: number, timetab
   }
 }
 
+/** 브라우저 전체화면 상태를 추적한다. Esc로 빠져나와도 fullscreenchange로 상태가 맞춰진다. */
+function useFullscreen() {
+  // 아이폰 사파리처럼 일반 화면의 전체화면을 지원하지 않으면 버튼을 숨긴다.
+  const supported = typeof document !== 'undefined' && Boolean(document.fullscreenEnabled);
+  const [isFullscreen, setIsFullscreen] = useState(
+    () => typeof document !== 'undefined' && Boolean(document.fullscreenElement),
+  );
+
+  useEffect(() => {
+    const onChange = () => setIsFullscreen(Boolean(document.fullscreenElement));
+    document.addEventListener('fullscreenchange', onChange);
+    return () => document.removeEventListener('fullscreenchange', onChange);
+  }, []);
+
+  const toggle = () => {
+    const request = document.fullscreenElement
+      ? document.exitFullscreen()
+      : document.documentElement.requestFullscreen();
+    // 사용자 제스처가 아니거나 브라우저가 거부해도 앱이 멈추지 않게 조용히 무시한다.
+    request.catch(() => {});
+  };
+
+  return { supported, isFullscreen, toggle };
+}
+
 export default function Header() {
   const { status, connectGoogle, settings } = useApp();
   const { data } = useData();
   const { event, enabled, toggleMuted } = useSeasonal();
   const [now, setNow] = useState(() => new Date());
   const [ddayOpen, setDdayOpen] = useState(false);
+  const fullscreen = useFullscreen();
 
   useEffect(() => {
     const id = setInterval(() => setNow(new Date()), 1000);
@@ -105,6 +131,19 @@ export default function Header() {
             }`}
           >
             <Snowflake size={15} />
+          </button>
+        )}
+
+        {fullscreen.supported && (
+          <button
+            type="button"
+            onClick={fullscreen.toggle}
+            aria-pressed={fullscreen.isFullscreen}
+            aria-label={fullscreen.isFullscreen ? '전체화면 끝내기' : '전체화면'}
+            title={fullscreen.isFullscreen ? '전체화면 끝내기' : '전체화면'}
+            className="hidden h-8 w-8 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 transition hover:border-mint-300 hover:text-mint-700 md:flex"
+          >
+            {fullscreen.isFullscreen ? <Minimize size={15} /> : <Maximize size={15} />}
           </button>
         )}
 
