@@ -11,6 +11,7 @@ import {
   startOfWeek,
 } from 'date-fns';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { useSeasonal } from '../context/SeasonalContext';
 import { eventsOnDay } from '../lib/events';
 import { getHoliday } from '../lib/holidays';
 import { WEEKDAY_LABELS } from '../lib/schedule';
@@ -42,6 +43,7 @@ export default function MonthCalendar({
   holidays,
   schoolSchedule,
 }: Props) {
+  const { enabled: christmasOn } = useSeasonal();
   const scheduleByDay = new Map<string, SchoolScheduleItem[]>();
   for (const item of schoolSchedule ?? []) {
     const list = scheduleByDay.get(item.date);
@@ -106,6 +108,7 @@ export default function MonthCalendar({
           const dayKey = format(day, 'yyyy-MM-dd');
           const holiday = getHoliday(dayKey, holidays);
           const isCustomHoliday = Boolean(holidays?.[dayKey]);
+          const isChristmasDay = christmasOn && dayKey.endsWith('-12-25');
           const daySchedule = scheduleByDay.get(dayKey) ?? [];
           // 날짜 숫자 색상: 공휴일·일요일 → 빨강, 토요일 → 파랑
           const numColor = !inMonth
@@ -122,7 +125,9 @@ export default function MonthCalendar({
               className={`relative flex flex-col items-stretch rounded-xl border p-1.5 text-left transition ${
                 isSel
                   ? 'border-mint-400 bg-mint-50'
-                  : 'border-transparent hover:border-slate-200 hover:bg-slate-50'
+                  : isChristmasDay
+                    ? 'border-rose-200/80 bg-rose-50/50 hover:border-rose-300 hover:bg-rose-50'
+                    : 'border-transparent hover:border-slate-200 hover:bg-slate-50'
               } ${compact ? 'min-h-14' : 'min-h-24'}`}
             >
               <div className="flex items-start justify-between">
@@ -135,12 +140,12 @@ export default function MonthCalendar({
                 </span>
                 {holiday && (
                   <span
-                    className={`max-w-[64px] truncate pt-0.5 text-[10px] font-medium ${
+                    className={`max-w-[72px] truncate pt-0.5 text-[10px] font-medium ${
                       isCustomHoliday ? 'text-rose-400' : 'text-rose-500'
                     }`}
                     title={holiday}
                   >
-                    {holiday}
+                    {isChristmasDay ? `🎄 ${holiday}` : holiday}
                   </span>
                 )}
               </div>

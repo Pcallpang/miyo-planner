@@ -8,6 +8,7 @@ import { shouldShowOnboarding } from './lib/onboarding';
 import MobileTabBar from './components/MobileTabBar';
 import MoreSheet from './components/MoreSheet';
 import NotePasteModal from './components/NotePasteModal';
+import ChristmasSnowfall from './components/seasonal/ChristmasSnowfall';
 import WhatsNewModal, { WHATS_NEW_VERSION } from './components/WhatsNewModal';
 import { useApp } from './context/AppContext';
 import { useData } from './context/DataContext';
@@ -90,6 +91,7 @@ export default function App() {
 
   return (
     <div className="flex min-h-screen">
+      <ChristmasSnowfall />
       <Sidebar
         activeToolId={activeToolId}
         onOpenTool={openCommunityTool}

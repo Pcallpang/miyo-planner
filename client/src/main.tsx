@@ -4,6 +4,7 @@ import App from './App';
 import ErrorBoundary from './components/ErrorBoundary';
 import { AppProvider } from './context/AppContext';
 import { DataProvider } from './context/DataContext';
+import { SeasonalProvider } from './context/SeasonalContext';
 import './index.css';
 
 /**
@@ -39,7 +40,9 @@ createRoot(document.getElementById('root')!).render(
     <ErrorBoundary>
       <DataProvider>
         <AppProvider>
-          <App />
+          <SeasonalProvider>
+            <App />
+          </SeasonalProvider>
         </AppProvider>
       </DataProvider>
     </ErrorBoundary>

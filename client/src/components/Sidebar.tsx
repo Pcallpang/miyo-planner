@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Armchair,
   Blocks,
@@ -19,8 +19,11 @@ import {
 } from 'lucide-react';
 import { api } from '../lib/api';
 import { useApp } from '../context/AppContext';
+import { useSeasonal } from '../context/SeasonalContext';
 import { resolveSidebarOrder, type SidebarItemId } from '../lib/sidebarOrder';
 import { useDevLogUnread } from '../lib/devLogSeen';
+import { CHRISTMAS_QUOTES } from '../lib/seasonalTheme';
+import ChristmasGarland from './seasonal/ChristmasGarland';
 import NewBadge from './NewBadge';
 import type { CommunityTool, ViewId } from '../types';
 
@@ -53,7 +56,29 @@ export default function Sidebar({
   onOpenNote,
 }: Props) {
   const { status, refreshStatus, settings, setSettings } = useApp();
+  const { enabled: christmasOn, resolveMiyo } = useSeasonal();
   const [draggingId, setDraggingId] = useState<SidebarItemId | null>(null);
+  const [quoteIdx, setQuoteIdx] = useState<number | null>(null);
+  const quoteTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (!christmasOn) setQuoteIdx(null);
+  }, [christmasOn]);
+
+  useEffect(() => {
+    return () => {
+      if (quoteTimerRef.current !== null) window.clearTimeout(quoteTimerRef.current);
+    };
+  }, []);
+
+  function handleSantaClick() {
+    if (!christmasOn) return;
+    setQuoteIdx((prev) =>
+      prev === null ? Math.floor(Math.random() * CHRISTMAS_QUOTES.length) : (prev + 1) % CHRISTMAS_QUOTES.length,
+    );
+    if (quoteTimerRef.current !== null) window.clearTimeout(quoteTimerRef.current);
+    quoteTimerRef.current = window.setTimeout(() => setQuoteIdx(null), 5500);
+  }
 
   const devLogUnread = useDevLogUnread();
 
@@ -87,9 +112,48 @@ export default function Sidebar({
 
   return (
     <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-slate-200/70 bg-white/80 backdrop-blur lg:flex">
-      <div className="flex items-center gap-2.5 px-6 pt-6 pb-4">
-        <img src="/miyo.png" alt="미요" width={36} height={36} className="shrink-0" draggable={false} />
-        <span className="text-lg font-bold tracking-tight text-mint-700">미요 플래너</span>
+      {christmasOn && <ChristmasGarland className="absolute inset-x-0 top-0" />}
+      <div className="relative px-6 pt-6 pb-4">
+        {christmasOn ? (
+          <button
+            type="button"
+            onClick={handleSantaClick}
+            title="산타 미요를 눌러보세요"
+            className="group flex items-center gap-2.5 text-left"
+          >
+            <img
+              src={resolveMiyo('/miyo.png', 'logo')}
+              alt="산타 미요"
+              width={40}
+              height={40}
+              className="h-10 w-auto shrink-0 object-contain transition-transform duration-200 group-hover:scale-110 group-hover:-rotate-6"
+              draggable={false}
+            />
+            <div>
+              <span className="block text-lg leading-tight font-bold tracking-tight text-mint-700">
+                미요 플래너
+              </span>
+              <span className="block text-[10px] font-medium text-rose-400">
+                산타 미요 눌러보기 🎄
+              </span>
+            </div>
+          </button>
+        ) : (
+          <div className="flex items-center gap-2.5">
+            <img src="/miyo.png" alt="미요" width={36} height={36} className="shrink-0" draggable={false} />
+            <span className="text-lg font-bold tracking-tight text-mint-700">미요 플래너</span>
+          </div>
+        )}
+
+        {christmasOn && quoteIdx !== null && (
+          <button
+            type="button"
+            onClick={() => setQuoteIdx(null)}
+            className="mt-2.5 w-full rounded-xl border border-rose-200/80 bg-rose-50/90 px-3 py-2 text-left text-xs leading-relaxed font-medium text-rose-700 shadow-sm transition hover:bg-rose-50"
+          >
+            {CHRISTMAS_QUOTES[quoteIdx]}
+          </button>
+        )}
       </div>
 
       <div className="px-4">

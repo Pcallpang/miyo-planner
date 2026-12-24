@@ -1,4 +1,4 @@
-import { useState, type Dispatch, type SetStateAction } from 'react';
+import { useRef, useState, type ChangeEvent, type Dispatch, type SetStateAction } from 'react';
 import {
   CalendarClock,
   ChevronDown,
@@ -13,7 +13,9 @@ import {
   Trash2,
 } from 'lucide-react';
 import EmptyMiyo from '../EmptyMiyo';
+import ChristmasBurst from '../seasonal/ChristmasBurst';
 import TodayEvents from './TodayEvents';
+import { useSeasonal } from '../../context/SeasonalContext';
 import { toggleTodoDone } from '../../lib/todoDone';
 import { sortTodosByDueDate } from '../../lib/todoSort';
 import type { Todo, TodoCategory } from '../../types';
@@ -35,17 +37,46 @@ interface Props {
 }
 
 export default function TodoCard({ todos, setTodos, onAdd, onEdit }: Props) {
+  const { enabled: christmasOn } = useSeasonal();
   const [tab, setTab] = useState<TodoCategory>('업무');
   const [showDone, setShowDone] = useState(false);
   /** 메모를 펼쳐 놓은 할 일 id */
   const [openMemoId, setOpenMemoId] = useState<string | null>(null);
+  const [bursts, setBursts] = useState<{ id: number; x: number; y: number }[]>([]);
+  const sectionRef = useRef<HTMLElement>(null);
+  const burstSeqRef = useRef(0);
+
+  function handleToggleTodo(todo: Todo, e: ChangeEvent<HTMLInputElement>) {
+    if (christmasOn && !todo.done && sectionRef.current) {
+      const box = e.currentTarget.getBoundingClientRect();
+      const root = sectionRef.current.getBoundingClientRect();
+      const id = ++burstSeqRef.current;
+      setBursts((prev) => [
+        ...prev,
+        { id, x: box.left - root.left + box.width / 2, y: box.top - root.top + box.height / 2 },
+      ]);
+      window.setTimeout(() => {
+        setBursts((prev) => prev.filter((b) => b.id !== id));
+      }, 700);
+    }
+    setTodos((prev) => prev.map((t) => (t.id === todo.id ? toggleTodoDone(t) : t)));
+  }
 
   const byTab = todos.filter((t) => t.category === tab);
   const visible = sortTodosByDueDate(showDone ? byTab : byTab.filter((t) => !t.done));
   const countOf = (c: TodoCategory) => todos.filter((t) => t.category === c && !t.done).length;
 
   return (
-    <section className="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-100">
+    <section ref={sectionRef} className="relative rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-100">
+      {bursts.map((b) => (
+        <span
+          key={b.id}
+          style={{ left: b.x, top: b.y }}
+          className="pointer-events-none absolute z-20"
+        >
+          <ChristmasBurst />
+        </span>
+      ))}
       <div className="mb-3 flex items-center justify-between">
         <h2 className="flex items-center gap-2 text-base font-bold text-slate-700">
           <ListChecks size={17} className="text-mint-500" />
@@ -91,11 +122,7 @@ export default function TodoCard({ todos, setTodos, onAdd, onEdit }: Props) {
                 <input
                   type="checkbox"
                   checked={todo.done}
-                  onChange={() =>
-                    setTodos((prev) =>
-                      prev.map((t) => (t.id === todo.id ? toggleTodoDone(t) : t)),
-                    )
-                  }
+                  onChange={(e) => handleToggleTodo(todo, e)}
                   className={`h-4 w-4 shrink-0 rounded border-2 accent-mint-500 ${CATEGORY_COLORS[todo.category]}`}
                 />
                 <div

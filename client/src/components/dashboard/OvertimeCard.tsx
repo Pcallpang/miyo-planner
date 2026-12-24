@@ -348,7 +348,12 @@ export default function OvertimeCard({ logs, setLogs, onAdd, onEdit }: Props) {
       <ul className="mb-3 max-h-56 space-y-1.5 overflow-y-auto">
         {monthLogs.length === 0 && (
           <li>
-            <EmptyMiyo message="이번 달 기록이 없습니다." size={52} src="/sachungi-miyo.png" />
+            <EmptyMiyo
+              message="이번 달 기록이 없습니다."
+              size={52}
+              src="/sachungi-miyo.png"
+              seasonalRole="inClass"
+            />
           </li>
         )}
         {monthLogs.map((log) => {
