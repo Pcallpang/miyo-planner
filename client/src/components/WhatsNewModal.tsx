@@ -2,9 +2,13 @@ import { X } from 'lucide-react';
 import { useEscapeKey } from '../hooks/useEscapeKey';
 
 /** 새 공지를 추가할 때마다 이 값을 올린다 — 이전 값을 본 사용자에게는 다시 뜬다. */
-export const WHATS_NEW_VERSION = '2026-12-23-toolbox-launch';
+export const WHATS_NEW_VERSION = '2026-12-24-fullscreen';
 
 const ITEMS = [
+  {
+    title: '추가 — 오른쪽 위에 전체화면 버튼이 생겼어요',
+    desc: '구글 계정 표시 옆 네 모서리 버튼을 누르면 플래너가 화면 전체를 채워요. 교실 TV나 큰 모니터에 띄워 두기 좋아요. 다시 누르거나 Esc 키를 누르면 돌아와요. (태블릿·PC 전용)',
+  },
   {
     title: '신규 — "함께 만드는 도구함"이 열렸어요!',
     desc: '선생님들이 AI로 만든 나만의 학급·업무 도구를 미요플래너에 올려 직접 쓰고, 다른 선생님과 함께 나눌 수 있어요. 마음에 드는 도구는 버튼 한 번으로 내 도구함에 담고 좋아요와 응원 댓글도 남길 수 있어요.',
