@@ -14,7 +14,7 @@ interface Props {
 
 /** 사이드바에서 장착한 미니도구를 눌렀을 때 오른쪽 넓은 화면에 실행하는 뷰. */
 export default function ToolRunnerView({ toolId, onBackToToolbox, onToggleLike, onToggleInstall }: Props) {
-  const { showToast } = useApp();
+  const { showToast, status } = useApp();
   const [tool, setTool] = useState<CommunityToolDetail | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -110,7 +110,7 @@ export default function ToolRunnerView({ toolId, onBackToToolbox, onToggleLike, 
               </span>
               <span>·</span>
               <span className="inline-flex items-center gap-1 text-mint-600">
-                <ShieldCheck size={12} /> 안전 격리 실행 중 · 학생 주민번호·연락처 등 민감 개인정보 입력 주의
+                <ShieldCheck size={12} /> {tool.kind === 'builtin-cleaning' ? '기기 저장 · 공용 기기에서는 번호만 사용하세요' : '안전 격리 실행 중 · 학생 주민번호·연락처 등 민감 개인정보 입력 주의'}
               </span>
             </p>
           </div>
@@ -141,12 +141,15 @@ export default function ToolRunnerView({ toolId, onBackToToolbox, onToggleLike, 
         </div>
       </div>
 
-      <ToolSandboxFrame
+      {tool.isOfficial && tool.id === 'builtin-cleaning' && tool.kind === 'builtin-cleaning' ? (
+        <iframe title={tool.title} allowFullScreen className="h-[78vh] w-full rounded-2xl border-0"
+          src={'/cleaning.html#' + encodeURIComponent(status?.email || 'local')} />
+      ) : <ToolSandboxFrame
         toolId={tool.id}
         htmlCode={tool.htmlCode}
         title={tool.title}
         className="min-h-[74vh] shadow-sm"
-      />
+      />}
     </div>
   );
 }

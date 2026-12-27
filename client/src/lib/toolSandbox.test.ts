@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { buildSandboxedToolHtml, SANDBOX_CSP } from './toolSandbox';
+import { buildSandboxedToolHtml, SANDBOX_CSP, TOOL_AI_PROMPT } from './toolSandbox';
 
 describe('buildSandboxedToolHtml', () => {
   test('기존 <head>가 있으면 맨 앞에 CSP와 window.miyo 브리지를 주입한다', () => {
@@ -26,8 +26,19 @@ describe('buildSandboxedToolHtml', () => {
 
   test('잘못된 색상 값이 들어오면 기본 민트 색으로 안전하게 대체한다', () => {
     const out = buildSandboxedToolHtml('<div>ok</div>', 'red; background:url(https://evil.test)');
-    expect(out).toContain('--miyo-accent:#14b8a6');
+    expect(out).toContain('--miyo-accent:#23ab8e');
     expect(out).not.toContain('evil.test');
+  });
+
+  test('주문서와 실행 화면은 같은 기본 색과 글꼴을 사용하고 다른 테마도 따른다', () => {
+    const html = buildSandboxedToolHtml('<p>미요</p>');
+    for (const color of ['#23ab8e', '#178a74', '#146e5e', '#f0fbf8']) {
+      expect(html).toContain(color);
+      expect(TOOL_AI_PROMPT).toContain(color);
+    }
+    expect(TOOL_AI_PROMPT).toContain('var(--miyo-font');
+    expect(html).toContain('@font-face');
+    expect(buildSandboxedToolHtml('미요', '#1f5aad')).toContain('--miyo-hover:#17488c');
   });
 
   test('CSP에 외부 폼 전송과 base-uri 차단이 포함된다', () => {

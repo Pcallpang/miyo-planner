@@ -27,7 +27,7 @@ export default function ToolSandboxFrame({ toolId, htmlCode, title, previewOnly 
   const { settings, showToast } = useApp();
   const { data, update } = useData();
 
-  const accentColor = COLOR_THEMES[settings.colorTheme]?.['500'] ?? '#14b8a6';
+  const accentColor = COLOR_THEMES[settings.colorTheme]?.['500'] ?? COLOR_THEMES.mint['500'];
   const srcDoc = useMemo(() => buildSandboxedToolHtml(htmlCode, accentColor), [htmlCode, accentColor]);
 
   // 최신 settings/timetable을 핸들러에서 참조하되, 리스너를 매번 재등록하지 않게 ref에 보관한다.
@@ -79,7 +79,7 @@ export default function ToolSandboxFrame({ toolId, htmlCode, title, previewOnly 
             reply({
               today: format(new Date(), 'yyyy-MM-dd'),
               theme: cur.settings.colorTheme,
-              accentColor: COLOR_THEMES[cur.settings.colorTheme]?.['500'] ?? '#14b8a6',
+              accentColor: COLOR_THEMES[cur.settings.colorTheme]?.['500'] ?? COLOR_THEMES.mint['500'],
               school: cur.settings.school ? { name: cur.settings.school.name, region: cur.settings.school.region } : null,
               periodCount: cur.settings.periodCount,
               periodTimes: cur.settings.periodTimes,

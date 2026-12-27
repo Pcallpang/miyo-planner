@@ -3,12 +3,14 @@ import { Router } from 'express';
 import { isAdminEmail } from '../lib/admin.js';
 import {
   MAX_COMMENT_LEN,
+  OFFICIAL_TOOLS,
   MAX_TOOLS_PER_USER,
   validateToolData,
   validateToolSubmission,
 } from '../lib/communityTools.js';
 import {
   countUserCommunityTools,
+  pool,
   createCommunityTool,
   createCommunityToolComment,
   deleteCommunityTool,
@@ -29,6 +31,23 @@ import {
 
 const router = Router();
 
+// 운영 서버는 initDb를 실행하지 않는다. 기존 행과 사용자별 설치 상태는 보존한다.
+let cleaningReady;
+function ensureCleaningTool() {
+  const t = OFFICIAL_TOOLS.find(tool => tool.id === 'builtin-cleaning');
+  cleaningReady ??= pool.query(
+    `INSERT INTO community_tools
+      (id, author_user_id, author_name, title, description, category, kind, html_code, status, is_official)
+     VALUES ($1, NULL, $2, $3, $4, $5, $6, $7, $8, true)
+     ON CONFLICT (id) DO NOTHING`,
+    [t.id, t.authorName, t.title, t.description, t.category, t.kind, t.htmlCode, t.status],
+  ).catch(error => {
+    cleaningReady = undefined;
+    throw error;
+  });
+  return cleaningReady;
+}
+
 async function checkAdmin(req) {
   const user = await getUserById(req.userId);
   return { user, isAdmin: isAdminEmail(user?.email) };
@@ -38,6 +57,7 @@ async function checkAdmin(req) {
 router.get('/', async (req, res) => {
   try {
     const { isAdmin } = await checkAdmin(req);
+    await ensureCleaningTool();
     const tools = await listCommunityTools(req.userId, isAdmin);
     res.json({ tools, isAdmin });
   } catch (e) {

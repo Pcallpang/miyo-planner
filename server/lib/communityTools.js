@@ -119,6 +119,17 @@ export function validateToolData(data) {
 /** 서버 DB 마이그레이션 시 함께 준비되는 공식 기본 도구(스마트 자리배치, 품의서 작성) */
 export const OFFICIAL_TOOLS = [
   {
+    id: 'builtin-cleaning',
+    authorName: '미요플래너',
+    title: '청소구역 자동배정기',
+    description: '당번과 구역을 공평하게 배정하고 미요 청소구역표를 인쇄해요. 이 기기에만 저장됩니다.',
+    category: '담임',
+    kind: 'builtin-cleaning',
+    htmlCode: '',
+    status: 'approved',
+    isOfficial: true,
+  },
+  {
     id: BUILTIN_SEATING_ID,
     authorName: '미요쌤',
     title: '스마트 자리배치',
