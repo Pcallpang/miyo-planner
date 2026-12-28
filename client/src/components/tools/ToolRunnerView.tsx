@@ -110,7 +110,7 @@ export default function ToolRunnerView({ toolId, onBackToToolbox, onToggleLike, 
               </span>
               <span>·</span>
               <span className="inline-flex items-center gap-1 text-mint-600">
-                <ShieldCheck size={12} /> {tool.kind === 'builtin-cleaning' ? '기기 저장 · 공용 기기에서는 번호만 사용하세요' : '안전 격리 실행 중 · 학생 주민번호·연락처 등 민감 개인정보 입력 주의'}
+                <ShieldCheck size={12} /> {['builtin-cleaning', 'builtin-sports'].includes(tool.kind) ? '기기 저장 · 공용 기기에서는 번호만 사용하세요' : '안전 격리 실행 중 · 학생 주민번호·연락처 등 민감 개인정보 입력 주의'}
               </span>
             </p>
           </div>
@@ -141,7 +141,10 @@ export default function ToolRunnerView({ toolId, onBackToToolbox, onToggleLike, 
         </div>
       </div>
 
-      {tool.isOfficial && tool.id === 'builtin-cleaning' && tool.kind === 'builtin-cleaning' ? (
+      {tool.isOfficial && tool.id === 'builtin-sports' && tool.kind === 'builtin-sports' ? (
+        <iframe title={tool.title} allowFullScreen className="h-[82vh] w-full rounded-2xl border-0"
+          src={'/sports.html#' + encodeURIComponent(status?.email || 'local')} />
+      ) : tool.isOfficial && tool.id === 'builtin-cleaning' && tool.kind === 'builtin-cleaning' ? (
         <iframe title={tool.title} allowFullScreen className="h-[78vh] w-full rounded-2xl border-0"
           src={'/cleaning.html#' + encodeURIComponent(status?.email || 'local')} />
       ) : <ToolSandboxFrame

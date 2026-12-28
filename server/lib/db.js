@@ -158,7 +158,7 @@ export async function unvoteFeatureRequest(requestId, userId) {
 }
 
 
-/** 공식 기본 도구(스마트 자리배치, 품의서 작성 도우미)를 멱등하게 등록·갱신한다. */
+/** 공식 기본 도구 목록을 멱등하게 등록·갱신한다. 변경된 항목만 갱신해 기존 설치·좋아요를 보존한다. */
 export async function seedOfficialTools() {
   for (const t of OFFICIAL_TOOLS) {
     await pool.query(
@@ -174,7 +174,15 @@ export async function seedOfficialTools() {
              html_code = EXCLUDED.html_code,
              status = 'approved',
              is_official = true,
-             updated_at = now()`,
+             updated_at = now()
+       WHERE community_tools.author_name IS DISTINCT FROM EXCLUDED.author_name
+          OR community_tools.title IS DISTINCT FROM EXCLUDED.title
+          OR community_tools.description IS DISTINCT FROM EXCLUDED.description
+          OR community_tools.category IS DISTINCT FROM EXCLUDED.category
+          OR community_tools.kind IS DISTINCT FROM EXCLUDED.kind
+          OR community_tools.html_code IS DISTINCT FROM EXCLUDED.html_code
+          OR community_tools.status IS DISTINCT FROM 'approved'
+          OR community_tools.is_official IS DISTINCT FROM true`,
       [t.id, t.authorName, t.title, t.description, t.category, t.kind, t.htmlCode, t.status],
     );
   }

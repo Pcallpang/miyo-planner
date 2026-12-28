@@ -13,23 +13,27 @@ import {
   validateToolSubmission,
 } from './communityTools.js';
 
-test('공식 도구는 청소구역 자동배정기, 스마트 자리배치와 품의서 작성 도우미를 포함한다', () => {
-  assert.equal(OFFICIAL_TOOLS.length, 3);
+test('공식 도구에 미요 대운동회와 기존 도구 세 가지가 있다', () => {
+  assert.equal(OFFICIAL_TOOLS.length, 4);
   assert.deepEqual(
     OFFICIAL_TOOLS.map((t) => t.id),
-    ['builtin-cleaning', BUILTIN_SEATING_ID, BUILTIN_PROCUREMENT_ID],
+    ['builtin-sports', 'builtin-cleaning', BUILTIN_SEATING_ID, BUILTIN_PROCUREMENT_ID],
   );
+  for (const id of ['builtin-sports', 'builtin-cleaning', BUILTIN_SEATING_ID]) {
+    const item = OFFICIAL_TOOLS.find((t) => t.id === id);
+    assert.equal(item.authorName, '미요플래너');
+  }
   const proc = OFFICIAL_TOOLS.find((t) => t.id === BUILTIN_PROCUREMENT_ID);
   assert.equal(proc.title, '품의서 작성 도우미');
   assert.equal(proc.authorName, '청학고 도쌤');
 });
 
-test('운영 배정기 전용 정책이 현재 배포할 스크립트와 일치한다', () => {
-  const html = readFileSync(new URL('../../client/public/cleaning.html', import.meta.url), 'utf8');
+for (const name of ['cleaning','sports']) test(name + ' 전용 정책이 현재 배포할 스크립트와 일치한다', () => {
+  const html = readFileSync(new URL('../../client/public/' + name + '.html', import.meta.url), 'utf8');
   const config = JSON.parse(readFileSync(new URL('../../vercel.json', import.meta.url), 'utf8'));
   const code = html.match(/<script>([\s\S]*?)<\/script>/)[1].replace(/\r\n/g, '\n');
   const hash = createHash('sha256').update(code).digest('base64');
-  const route = config.headers.find(item => item.source === '/cleaning.html');
+  const route = config.headers.find(item => item.source === '/' + name + '.html');
   assert.ok(route.headers[0].value.includes("script-src 'sha256-" + hash + "'"));
   assert.deepEqual(scanToolHtml(html), []);
 });

@@ -3,14 +3,12 @@ import { Router } from 'express';
 import { isAdminEmail } from '../lib/admin.js';
 import {
   MAX_COMMENT_LEN,
-  OFFICIAL_TOOLS,
   MAX_TOOLS_PER_USER,
   validateToolData,
   validateToolSubmission,
 } from '../lib/communityTools.js';
 import {
   countUserCommunityTools,
-  pool,
   createCommunityTool,
   createCommunityToolComment,
   deleteCommunityTool,
@@ -24,6 +22,7 @@ import {
   listCommunityTools,
   reviewCommunityTool,
   saveCommunityToolData,
+  seedOfficialTools,
   setCommunityToolInstalled,
   unlikeCommunityTool,
   updateCommunityTool,
@@ -31,21 +30,14 @@ import {
 
 const router = Router();
 
-// 운영 서버는 initDb를 실행하지 않는다. 기존 행과 사용자별 설치 상태는 보존한다.
-let cleaningReady;
-function ensureCleaningTool() {
-  const t = OFFICIAL_TOOLS.find(tool => tool.id === 'builtin-cleaning');
-  cleaningReady ??= pool.query(
-    `INSERT INTO community_tools
-      (id, author_user_id, author_name, title, description, category, kind, html_code, status, is_official)
-     VALUES ($1, NULL, $2, $3, $4, $5, $6, $7, $8, true)
-     ON CONFLICT (id) DO NOTHING`,
-    [t.id, t.authorName, t.title, t.description, t.category, t.kind, t.htmlCode, t.status],
-  ).catch(error => {
-    cleaningReady = undefined;
+// 운영 서버는 initDb를 실행하지 않는다. 공식 도구 목록(제목·제작자·설명 포함)을 안전하게 동기화한다.
+let builtinsReady;
+function ensureClassTools() {
+  builtinsReady ??= seedOfficialTools().catch(error => {
+    builtinsReady = undefined;
     throw error;
   });
-  return cleaningReady;
+  return builtinsReady;
 }
 
 async function checkAdmin(req) {
@@ -57,7 +49,7 @@ async function checkAdmin(req) {
 router.get('/', async (req, res) => {
   try {
     const { isAdmin } = await checkAdmin(req);
-    await ensureCleaningTool();
+    await ensureClassTools();
     const tools = await listCommunityTools(req.userId, isAdmin);
     res.json({ tools, isAdmin });
   } catch (e) {
@@ -70,6 +62,7 @@ router.get('/', async (req, res) => {
 router.get('/:id', async (req, res) => {
   try {
     const { isAdmin } = await checkAdmin(req);
+    await ensureClassTools();
     const tool = await getCommunityToolById(req.params.id, req.userId);
     if (!tool) return res.status(404).json({ error: '도구를 찾을 수 없습니다.' });
     if (tool.status !== 'approved' && !tool.isMine && !isAdmin) {

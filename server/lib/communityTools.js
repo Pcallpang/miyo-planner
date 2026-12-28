@@ -119,6 +119,17 @@ export function validateToolData(data) {
 /** 서버 DB 마이그레이션 시 함께 준비되는 공식 기본 도구(스마트 자리배치, 품의서 작성) */
 export const OFFICIAL_TOOLS = [
   {
+    id: 'builtin-sports',
+    authorName: '미요플래너',
+    title: '미요 대운동회',
+    description: '장애물 대탈출과 미요 핀볼에서 내 이름을 따라가며 2~100명이 함께 추첨해요.',
+    category: '수업',
+    kind: 'builtin-sports',
+    htmlCode: '',
+    status: 'approved',
+    isOfficial: true,
+  },
+  {
     id: 'builtin-cleaning',
     authorName: '미요플래너',
     title: '청소구역 자동배정기',
@@ -131,7 +142,7 @@ export const OFFICIAL_TOOLS = [
   },
   {
     id: BUILTIN_SEATING_ID,
-    authorName: '미요쌤',
+    authorName: '미요플래너',
     title: '스마트 자리배치',
     description: '학생 관계망을 바탕으로 우리 반 자리를 똑똑하게 배치해 주는 공식 연동 도구예요.',
     category: '담임',
