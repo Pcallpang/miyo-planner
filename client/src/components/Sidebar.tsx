@@ -3,7 +3,6 @@ import {
   Armchair,
   Blocks,
   ClipboardPaste,
-  ExternalLink,
   FileSpreadsheet,
   GripVertical,
   History,
@@ -255,7 +254,6 @@ export default function Sidebar({
                       <Puzzle size={16} className={`shrink-0 ${active ? 'text-mint-500' : 'text-slate-400'}`} />
                     )}
                     <span className="min-w-0 flex-1 truncate text-left">{tool.title}</span>
-                    {isSeating && <ExternalLink size={12} className="shrink-0 text-slate-300" />}
                   </button>
                 </li>
               );

@@ -3,10 +3,8 @@ import { api } from '../lib/api';
 import { useApp } from '../context/AppContext';
 import type { CommunityTool } from '../types';
 
-const SEATING_FALLBACK_URL = 'https://sn-aseating.vercel.app';
-
 /**
- * "함께 만드는 도구함"의 도구 목록·내 장착 목록·설치/좋아요/자리배치 실행을
+ * "함께 만드는 도구함"의 도구 목록·내 장착 목록·설치/좋아요을
  * App·Sidebar·MoreSheet·ToolboxView가 함께 공유하기 위한 훅.
  */
 export function useToolbox(enabled: boolean) {
@@ -95,26 +93,6 @@ export function useToolbox(enabled: boolean) {
     [showToast],
   );
 
-  /** 스마트 자리배치 앱을 새 탭으로 열며 구글 id_token으로 자동 로그인시킨다. */
-  const openSeating = useCallback(async () => {
-    const win = window.open('', '_blank');
-    function go(url: string) {
-      if (!win) {
-        window.open(url, '_blank', 'noopener');
-        return;
-      }
-      win.location.replace(url);
-      win.opener = null;
-    }
-    try {
-      const { idToken, appUrl } = await api.seatingToken();
-      go(`${appUrl}/seating_1.html#gt=${encodeURIComponent(idToken)}`);
-    } catch (e) {
-      showToast('info', e instanceof Error ? e.message : '자동 로그인에 실패해 로그인 화면으로 이동합니다.');
-      go(SEATING_FALLBACK_URL);
-    }
-  }, [showToast]);
-
   return {
     tools,
     installedTools,
@@ -124,6 +102,5 @@ export function useToolbox(enabled: boolean) {
     refresh,
     toggleInstall,
     toggleLike,
-    openSeating,
   };
 }

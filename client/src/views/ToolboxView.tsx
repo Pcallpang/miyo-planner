@@ -6,7 +6,6 @@ import {
   Check,
   Code2,
   Copy,
-  ExternalLink,
   Eye,
   FileSpreadsheet,
   Heart,
@@ -854,7 +853,7 @@ export default function ToolboxView({
                           }}
                           className="inline-flex items-center gap-1.5 rounded-xl bg-mint-500 px-4 py-2 text-xs font-semibold text-white hover:bg-mint-600"
                         >
-                          {detail.kind === 'builtin-seating' ? <ExternalLink size={13} /> : <Play size={13} />}
+                          <Play size={13} />
                           바로 열기
                         </button>
                         <button

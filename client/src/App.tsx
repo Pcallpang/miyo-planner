@@ -16,6 +16,7 @@ import { useCompletedTodoPurge } from './hooks/useCompletedTodoPurge';
 import { useReminders } from './hooks/useReminders';
 import { useTodoReminders } from './hooks/useTodoReminders';
 import { useToolbox } from './hooks/useToolbox';
+import SeatingView from './components/tools/SeatingView';
 import ToolRunnerView from './components/tools/ToolRunnerView';
 import ToolboxView from './views/ToolboxView';
 import { useLocalStorage } from './lib/storage';
@@ -43,6 +44,7 @@ const MORE_VIEWS: ViewId[] = ['timetable', 'procurement', 'toolbox', 'tool', 'se
 export default function App() {
   const [view, setView] = useState<ViewId>('dashboard');
   const [activeToolId, setActiveToolId] = useState<string | null>(null);
+  const [seatingId, setSeatingId] = useState<string | null>(null);
   const [noteOpen, setNoteOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [guideDismissed, setGuideDismissed] = useState(false);
@@ -68,7 +70,9 @@ export default function App() {
 
   function openCommunityTool(tool: CommunityTool) {
     if (tool.kind === 'builtin-seating') {
-      void toolbox.openSeating();
+      setSeatingId(tool.id);
+      setActiveToolId(tool.id);
+      setView('tool');
       return;
     }
     if (tool.kind === 'builtin-procurement') {
@@ -132,7 +136,10 @@ export default function App() {
               onOpenTool={openCommunityTool}
             />
           )}
-          {view === 'tool' && activeToolId && (
+          {seatingId && status?.authenticated && (
+            <SeatingView key={status.email} visible={view === 'tool' && activeToolId === seatingId} />
+          )}
+          {view === 'tool' && activeToolId && activeToolId !== seatingId && (
             <ToolRunnerView
               toolId={activeToolId}
               onBackToToolbox={() => {

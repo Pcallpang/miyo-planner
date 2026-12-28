@@ -3,7 +3,6 @@ import {
   Armchair,
   Blocks,
   ClipboardPaste,
-  ExternalLink,
   FileSpreadsheet,
   History,
   LogOut,
@@ -136,7 +135,6 @@ export default function MoreSheet({
                   <Puzzle size={17} className="text-slate-400" />
                 )}
                 <span className="truncate">{tool.title}</span>
-                {isSeating && <ExternalLink size={13} className="ml-auto text-slate-300" />}
               </button>
             );
           })}
