@@ -13,12 +13,13 @@ import {
   validateToolSubmission,
 } from './communityTools.js';
 
-test('공식 도구에 미요 대운동회와 기존 도구 세 가지가 있다', () => {
+test('공식 도구에 미요 랜덤 추첨 대운동회와 기존 도구 세 가지가 있다', () => {
   assert.equal(OFFICIAL_TOOLS.length, 4);
   assert.deepEqual(
     OFFICIAL_TOOLS.map((t) => t.id),
     ['builtin-sports', 'builtin-cleaning', BUILTIN_SEATING_ID, BUILTIN_PROCUREMENT_ID],
   );
+  assert.equal(OFFICIAL_TOOLS[0].title, '미요 랜덤 추첨 대운동회');
   for (const id of ['builtin-sports', 'builtin-cleaning', BUILTIN_SEATING_ID]) {
     const item = OFFICIAL_TOOLS.find((t) => t.id === id);
     assert.equal(item.authorName, '미요플래너');

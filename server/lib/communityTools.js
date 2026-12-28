@@ -121,7 +121,7 @@ export const OFFICIAL_TOOLS = [
   {
     id: 'builtin-sports',
     authorName: '미요플래너',
-    title: '미요 대운동회',
+    title: '미요 랜덤 추첨 대운동회',
     description: '장애물 대탈출과 미요 핀볼에서 내 이름을 따라가며 2~100명이 함께 추첨해요.',
     category: '수업',
     kind: 'builtin-sports',
