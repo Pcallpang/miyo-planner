@@ -124,3 +124,26 @@ ALTER TABLE community_tool_installs ENABLE ROW LEVEL SECURITY;
 ALTER TABLE community_tool_likes ENABLE ROW LEVEL SECURITY;
 ALTER TABLE community_tool_comments ENABLE ROW LEVEL SECURITY;
 ALTER TABLE community_tool_data ENABLE ROW LEVEL SECURITY;
+
+CREATE TABLE IF NOT EXISTS class_elections (
+  id uuid PRIMARY KEY,
+  owner_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  config jsonb NOT NULL,
+  tickets jsonb NOT NULL,
+  plan jsonb NOT NULL,
+  totals jsonb NOT NULL DEFAULT '{}',
+  turnout integer NOT NULL DEFAULT 0,
+  closed boolean NOT NULL DEFAULT false,
+  expires timestamptz NOT NULL DEFAULT now() + interval '24 hours'
+);
+ALTER TABLE class_elections ENABLE ROW LEVEL SECURITY;
+CREATE INDEX IF NOT EXISTS election_owner ON class_elections(owner_id);
+
+CREATE TABLE IF NOT EXISTS classroom_polls (
+  id uuid PRIMARY KEY,
+  owner_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  state jsonb NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+ALTER TABLE classroom_polls ENABLE ROW LEVEL SECURITY;
+CREATE INDEX IF NOT EXISTS classroom_polls_by_owner ON classroom_polls(owner_id,created_at DESC);

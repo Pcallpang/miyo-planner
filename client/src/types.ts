@@ -229,6 +229,8 @@ export interface OnboardingProgress {
 }
 
 export interface AppData {
+  pollProfile?: import('./election/poll').Profile;
+  pollDraft?: import('./election/poll').Config | null;
   /** 신규 계정 생성 시에만 추가. 없는 기존 계정은 자동 안내하지 않는다. */
   onboarding?: OnboardingProgress;
   todos: Todo[];
@@ -321,7 +323,7 @@ export interface FeatureRequest {
 
 
 export type ToolCategory = '수업' | '담임' | '행정' | '생활';
-export type ToolKind = 'builtin-sports' | 'builtin-cleaning' | 'html' | 'builtin-seating' | 'builtin-procurement';
+export type ToolKind = 'builtin-election' | 'builtin-sports' | 'builtin-cleaning' | 'html' | 'builtin-seating' | 'builtin-procurement';
 export type ToolStatus = 'draft' | 'pending' | 'approved' | 'rejected';
 
 /** "함께 만드는 도구함"의 도구 요약 카드 */

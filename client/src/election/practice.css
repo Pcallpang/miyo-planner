@@ -1,0 +1,32 @@
+.demoGallery{container-type:inline-size;padding:4px 0 24px}
+.pv .demoGallery h1{margin:20px 0 4px}
+.pv .demoGallery>p{margin:0 0 22px}
+.demoCards{display:flex;flex-wrap:wrap;justify-content:center;gap:18px}
+.pv .demoCards button.demoCard{display:block;flex:0 0 calc((100% - 36px)/3);min-width:0;text-align:left;overflow:hidden;border-radius:19px;padding:0;background:white;box-shadow:0 5px 18px #1e38690d;color:#1b3054;border:1px solid #dbe6f6;transition:box-shadow .2s,transform .2s}
+.pv .demoCards button.demoCard:is(:hover,:focus-visible){border-color:#719bf0;background:white;color:#204f9b;box-shadow:0 9px 24px #274d9826}
+.demoScene{display:block;position:relative;aspect-ratio:16/9;background:#dcecf9;overflow:hidden;container-type:inline-size;pointer-events:none}
+.demoScene>img{display:block;width:100%;height:100%;object-fit:cover}
+.demoInfo{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:16px}
+.demoInfo strong{font-size:18px;letter-spacing:-.04em}
+.pv .demoInfo small{margin-top:5px;font-size:13px;color:#536987}
+.demoPlay{display:grid;place-items:center;border-radius:50%;width:36px;height:36px;flex:none;color:#3668bc;background:#ecf3ff}
+.demoCard:is(:hover,:focus-visible) .demoPlay{color:white;background:#3668bc}
+.demoScene .pvMessages{position:absolute;inset:0;height:100%;padding:2cqw 5cqw;overflow:hidden;border-radius:0}
+.demoScene .pvBubble{margin:1.5cqw 0;gap:2cqw;font-size:4cqw}
+.demoScene .pvBubble>div>div{padding:1.45cqw 3cqw}
+.demoScene .pvBubble small{margin:0 0 .4cqw;font-size:3cqw}
+.demoScene .pvBubble img{box-sizing:border-box;padding:.6cqw}
+.demoChart{position:absolute;inset:0;padding:7cqw 6cqw;background:linear-gradient(135deg,#214a72,#101c3d);color:white;display:grid;gap:3cqw;font-size:4cqw}
+.demoChart>span{display:grid;align-items:center;grid-template-columns:21% 1fr 11%;gap:3cqw}
+.demoChart>span>span,.demoChart i{display:block;background:#ffffff26;border-radius:3cqw;height:4cqw}
+.demoChart i{background:#71bcff;transform-origin:left}
+.demoChart>span:nth-child(2) i{background:#64e0cc}
+.demoChart>span:nth-child(3) i{background:#ffcb7d}
+.demoChart>span:last-child i{background:#c3a7ff}
+@media(prefers-reduced-motion:no-preference){
+ .demoCard.previewing{transform:translateY(-3px)}
+ .demoCard.previewing .demoChart i{animation:demoCount 3.4s ease-in-out infinite}
+ @keyframes demoCount{0%{transform:scaleX(.05)}65%,100%{transform:scaleX(1)}}
+}
+@container (max-width:850px){.pv .demoCards button.demoCard{flex-basis:calc(50% - 9px)}}
+@container (max-width:530px){.pv .demoCards button.demoCard{flex-basis:100%}}

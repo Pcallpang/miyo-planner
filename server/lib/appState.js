@@ -37,6 +37,7 @@ export function defaultAppState() {
 }
 
 const KEYS = [
+  'pollProfile','pollDraft',
   'todos', 'meetings', 'memos', 'timetable', 'settings', 'holidays', 'overtimeLogs', 'overtimePunches',
   'subjectProgress', 'canceledLessons', 'swapOverrides', 'makeupLessons', 'lunchAfterPeriod',
   'subjectLessonNotes', 'subjectColors', 'ddays', 'onboarding',

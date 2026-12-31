@@ -1,4 +1,4 @@
-import { StrictMode } from 'react';
+import { lazy, Suspense, StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
 import ErrorBoundary from './components/ErrorBoundary';
@@ -35,16 +35,20 @@ window.addEventListener('unhandledrejection', (e) => {
   );
 });
 
+const VotingBooth = lazy(() => import('./election/Booth'));
+const PollBooth = lazy(() => import('./election/PollBooth'));
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ErrorBoundary>
+      {location.pathname === '/vote' ? <Suspense fallback="투표소 준비 중…">{location.hash.startsWith('#poll/')?<PollBooth/>:<VotingBooth/>}</Suspense> :
       <DataProvider>
         <AppProvider>
           <SeasonalProvider>
             <App />
           </SeasonalProvider>
         </AppProvider>
-      </DataProvider>
+      </DataProvider>}
     </ErrorBoundary>
   </StrictMode>,
 );

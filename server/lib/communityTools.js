@@ -141,6 +141,17 @@ export const OFFICIAL_TOOLS = [
     isOfficial: true,
   },
   {
+    id: 'builtin-election',
+    authorName: '미요플래너',
+    title: '학급 투표소',
+    description: '임원 선거부터 학급 회의, 선호도 조사와 익명 의견까지 한곳에서 진행해요.',
+    category: '담임',
+    kind: 'builtin-election',
+    htmlCode: '',
+    status: 'approved',
+    isOfficial: true,
+  },
+  {
     id: BUILTIN_SEATING_ID,
     authorName: '미요플래너',
     title: '스마트 자리배치',

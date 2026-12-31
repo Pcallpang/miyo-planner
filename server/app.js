@@ -70,6 +70,10 @@ app.use('/api/school', requireAuth, schoolRouter);
 app.use('/api/seating', requireAuth, seatingRouter);
 app.use('/api/procurement', requireAuth, procurementRouter);
 app.use('/api/board', requireAuth, boardRouter);
+const { electionRouter } = await import('./routes/elections.js');
+app.use('/api/elections', electionRouter(requireAuth));
+const { pollRouter } = await import('./routes/polls.js');
+app.use('/api/polls',pollRouter(requireAuth));
 app.use('/api/tools', requireAuth, toolsRouter);
 
 app.use((err, req, res, next) => { console.error(err); res.status(500).json({ error: '서버 오류가 발생했습니다.' }); });
